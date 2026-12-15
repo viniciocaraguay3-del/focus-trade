@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.focustrade.app",
+        "sha256_cert_fingerprints": ["79:63:47:5A:80:3A:28:94:C8:9E:14:CE:FB:79:25:E3:39:1B:A5:91:B2:81:9C:9C:64:73:93:F5:62:9F:9C:55"]
+      }
+    }]
