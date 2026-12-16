@@ -267,6 +267,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .lsum .ch{font:800 16px Sora,sans-serif;display:block;margin-bottom:4px}
 .lsum .q{color:var(--mute);opacity:.75}
 .lsum .st{display:inline-block;margin-top:6px;font-weight:700}
+.stp-rl{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.85}.stp-ro{margin-bottom:4px}
 .stp{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;background:var(--card2)}
 .stp-n{font:800 16px Sora,sans-serif}
 .stp .tfrow{margin:10px 0 12px}
@@ -487,10 +488,10 @@ details.mored>.grid2 .card{box-shadow:none}
 
   <div class="card" id="c-stp">
     <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Mi análisis, paso a paso</h2><button type="button" class="linkb" id="stp-rep">↺ Repetir último</button></div>
-    <p class="hint" style="margin:0 0 14px">Escribe con tus palabras lo que viste en cada temporalidad, en el orden en que lo analizaste. La app saca sola las palabras clave; si alguna está mal, tócala para quitarla.</p>
+    <p class="hint" style="margin:0 0 14px">Un paso por cada temporalidad que revisaste, de mayor a menor (ej.: 6M → 3M → 2D → H3 → M45 → M15 → M1). En cada una: lo que viste, para qué la usaste y su captura. La app saca sola las palabras clave; si alguna está mal, tócala para quitarla.</p>
     <div class="lsum" id="stp-sum" aria-live="polite"></div>
     <div id="steps"></div>
-    <button type="button" id="stp-add" style="margin-top:12px">+ Agregar paso</button>
+    <button type="button" id="stp-add" style="margin-top:12px">+ Agregar otra temporalidad</button>
     <p class="sub" style="margin-top:18px">Setup <span class="opt">(opcional)</span></p>
     <div class="chips" id="stp-su" style="margin-top:12px"></div>
     <datalist id="kw-list"></datalist>
@@ -749,7 +750,8 @@ const EXN={TP:'Take Profit',SL:'Stop Loss',BE:'BE',MAN:'Cierre manual'};
 /* registros viejos sin tipo de salida: pérdida → SL, cero → BE, ganancia → cierre manual (no sabemos si tocó el TP) */
 const exOf=t=>t.ex||(t.res<0?'SL':t.res===0?'BE':'MAN');
 const want=t=>t.dir==='C'?'alc':'baj';
-const ROLES=[['dir','Dirección'],['zon','Zona'],['gat','Gatillo'],['acc','Acción de precio']];
+const ROLES=[['dir','Dirección'],['zon','Zona'],['gat','Gatillo'],['ent','Entrada'],['acc','Acción de precio']];
+const SROL=[['dir','Contexto'],['zon','Zona'],['gat','Gatillo'],['ent','Entrada']];
 const RLN=Object.fromEntries(ROLES);
 const OTN={MKT:'A mercado',LMT:'Limit'};
 const UBN={EXT:'Extremo',DES:'Descuento',EQ:'Equilibrio',PRE:'Premium'};
@@ -1583,7 +1585,7 @@ $('lec-rep').addEventListener('click',()=>{
 /* los roles de cada temporalidad salen solos de la lectura (para que el Mapa funcione sin llenar la bitácora) */
 function deriveTfs(man,l){
   const o=JSON.parse(JSON.stringify(man||{}));
-  const add=(x,role,f)=>{if(!x)return;const d=o[x]||(o[x]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];if(!d.r.includes(role))d.r.push(role);
+  const add=(x,role,f)=>{if(!x)return;const d=o[x]||(o[x]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];rs.forEach(r=>{if(!d.r.includes(r))d.r.push(r)});
     for(const[k,v]of Object.entries(f)){if(Array.isArray(v)?v.length&&!(d[k]||[]).length:v&&!d[k])d[k]=Array.isArray(v)?v.slice():v}};
   add(l.lt,'dir',{b:l.lb,e:l.le});
   l.lz.forEach(x=>add(x,'zon',{z:l.lzt,u:l.lu,uf:l.luf||l.lt}));
@@ -1633,7 +1635,10 @@ const PROMPT=[['¿Qué está haciendo el precio aquí y qué esperas que haga?',
   ['¿Qué viste que te hizo entrar?','Ej.: M5 entró a la zona, barrió el mínimo y luego hizo cambio de estructura alcista.']];
 const pIdx=(i,n)=>i===0?0:i===n-1?2:1;
 let S=[];
-const newStep=(tf='')=>({sid:uid().slice(-8),tf,txt:'',rm:[],add:[],i:false});
+const newStep=(tf='')=>({sid:uid().slice(-8),tf,txt:'',rm:[],add:[],ro:[],i:false});
+const autoRole=(i,n)=>n<2?'':i===0?'dir':i===n-1?'ent':'zon';
+const stRoles=(s,i,n)=>s.ro&&s.ro.length?s.ro:[autoRole(i,n)].filter(Boolean);
+function roH(s){return SROL.map(([v,l])=>`<button type="button" class="chip sm" data-ro="${v}" aria-pressed="${(s.ro||[]).includes(v)}">${l}</button>`).join('')}
 /* resumen de todo el registro */
 function stepsInfo(st){
   const tg=st.map(sTags),all=[...new Set(tg.flat())],dirs=st.map(sDir);
@@ -1649,7 +1654,7 @@ function stpSum(){
   paintSim();
   const st=S.filter(s=>s.tf||s.txt.trim());if(!st.length){$('stp-sum').innerHTML=lq('Escribe tu primer paso y aquí verás el resumen de tu análisis.');return}
   const I=stepsInfo(st),chip=(x,c)=>`<span class="kw sm${c?' '+c:''}">${esc(x)}</span>`;
-  $('stp-sum').innerHTML=`<span class="ch">${st.map((s,i)=>(s.tf||'?')+(ARR[I.dirs[i]]||'')).join(' → ')}</span>`+
+  $('stp-sum').innerHTML=`<span class="ch">${st.map((s,i)=>(s.tf||'?')+(ARR[I.dirs[i]]||'')+((s.ro||[]).length?' <small>'+s.ro.map(r=>SROL.find(x=>x[0]===r)[1].toLowerCase()).join(', ')+'</small>':'')).join(' → ')}</span>`+
     `<div class="kws">${I.ty?chip(TYN[I.ty],'t'):''}${I.al?chip(I.al==='Alineadas'?'Temporalidades alineadas':'Temporalidades no alineadas',I.al==='Alineadas'?'ok':'no'):''}${I.loc.map(x=>chip('Zona en '+(x==='50%'?'el 50%':'el extremo'),'t')).join('')}${I.kw.filter(x=>x!=='Extremo'&&x!=='50%').map(x=>chip(x)).join('')}</div>`;
 }
 function tfRowH(s,open){const used=tfUsed();const xs=TFA.filter(x=>open||used.has(x)||x===s.tf);
@@ -1660,6 +1665,7 @@ function kwH(s){const auto=detect(s.txt).filter(x=>!(s.rm||[]).includes(x));
 function stepH(s,i,n){const[q,ph]=PROMPT[pIdx(i,n)];
   return`<div class="stp" data-sid="${s.sid}"><div class="row between"><b class="stp-n">Paso ${i+1}</b><button type="button" class="linkb stp-x">Quitar</button></div>
     <div class="tfrow">${tfRowH(s,false)}</div>
+    <p class="stp-rl">¿Para qué usaste esta temporalidad? <span class="opt">(puedes marcar varias)</span></p><div class="chips stp-ro">${roH(s)}</div>
     <label class="stp-q">${q}<textarea class="stp-t" placeholder="${esc(ph)}">${esc(s.txt)}</textarea></label>
     <div class="kws">${kwH(s)}</div>
     ${shotH('st-'+s.sid,'Captura del paso')}</div>`}
@@ -1682,6 +1688,7 @@ $('steps').addEventListener('keydown',e=>{if(e.target.matches('.kw-in')&&e.key==
   e.target.closest('.stp').querySelector(':scope>.kws').innerHTML=kwH(s);stpSum()}});
 $('steps').addEventListener('click',e=>{
   const st=e.target.closest('.stp');if(!st)return;const s=sOf(st),kb=st.querySelector(':scope>.kws');
+  const ro=e.target.closest('.stp-ro [data-ro]');if(ro){const v=ro.dataset.ro;s.ro=(s.ro||[]).includes(v)?s.ro.filter(x=>x!==v):[...(s.ro||[]),v];st.querySelector('.stp-ro').innerHTML=roH(s);stpSum();return}
   const tf=e.target.closest('.tfrow .chip.tf');if(tf){s.tf=s.tf===tf.dataset.tf?'':tf.dataset.tf;st.querySelector('.tfrow').innerHTML=tfRowH(s,st.dataset.open==='1');stpSum();return}
   if(e.target.closest('.tfrow [data-more]')){st.dataset.open=st.dataset.open==='1'?'':'1';st.querySelector('.tfrow').innerHTML=tfRowH(s,st.dataset.open==='1');return}
   const kr=e.target.closest('[data-kr]');if(kr){s.rm=[...(s.rm||[]),kr.dataset.kr];kb.innerHTML=kwH(s);stpSum();return}
@@ -1693,7 +1700,7 @@ $('steps').addEventListener('click',e=>{
 $('stp-rep').addEventListener('click',()=>{
   const last=D.trades.filter(t=>t.steps&&t.steps.length&&t!==editing).sort((a,b)=>b.t.localeCompare(a.t))[0];
   if(!last){toast('Aún no tienes un registro con pasos para repetir');return}
-  S=last.steps.map(x=>newStep(x.tf));$('steps').innerHTML=S.map((s,i)=>stepH(s,i,S.length)).join('');L.su=last.lec&&last.lec.su||L.su;paintStpSu();stpSum();
+  S=last.steps.map(x=>({...newStep(x.tf),ro:(x.ro||[]).slice()}));$('steps').innerHTML=S.map((s,i)=>stepH(s,i,S.length)).join('');L.su=last.lec&&last.lec.su||L.su;paintStpSu();stpSum();
   toast(`Mismas temporalidades que el ${fdate(last.t)}: ${last.steps.map(x=>x.tf||'?').join(' → ')}`);play('tap');
 });
 /* registros parecidos: compara lo que estás escribiendo con tu historial (sin IA, solo con tus propias palabras clave) */
@@ -1738,13 +1745,13 @@ function paintSim(){clearTimeout(simT);simT=setTimeout(()=>{
 /* roles por temporalidad a partir del orden de los pasos: el primero da dirección, los del medio zona y el último el gatillo */
 function deriveSteps(o,st){
   o=JSON.parse(JSON.stringify(o||{}));const xs=st.filter(s=>s.tf),n=xs.length;
-  xs.forEach((s,i)=>{const g=sTags(s),role=i===0?'dir':i===n-1?'gat':'zon';
-    const d=o[s.tf]||(o[s.tf]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];if(!d.r.includes(role))d.r.push(role);
+  xs.forEach((s,i)=>{const g=sTags(s),rs=s.ro&&s.ro.length?s.ro:[i===0?'dir':i===n-1?'gat':'zon'],role=rs.includes('gat')?'gat':rs.includes('zon')?'zon':rs.includes('ent')?'ent':'dir';
+    const d=o[s.tf]||(o[s.tf]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];rs.forEach(r=>{if(!d.r.includes(r))d.r.push(r)});
     const dr=sDir(s);if(dr&&!d.b)d.b=dr;
     if(!d.e)d.e=g.includes('CHoCH')?'CHoCH':g.includes('BOS')?'BOS':'';
     const zs=g.filter(x=>['OB','FVG / IMB','Order flow','Oferta','Demanda'].includes(x));if(zs.length&&!(d.z||[]).length)d.z=zs;
-    if(role==='gat'){const gs=g.filter(x=>['OB','FVG / IMB','Order flow','Tridente vectorial'].includes(x));if(gs.length&&!(d.g||[]).length)d.g=gs}
-    if(role!=='dir'&&!d.u)d.u=g.includes('Extremo')?'EXT':g.includes('50%')?'EQ':'';
+    if(rs.includes('gat')){const gs=g.filter(x=>['OB','FVG / IMB','Order flow','Tridente vectorial'].includes(x));if(gs.length&&!(d.g||[]).length)d.g=gs}
+    if(!(rs.length===1&&rs[0]==='dir')&&!d.u)d.u=g.includes('Extremo')?'EXT':g.includes('50%')?'EQ':'';
     if(!d.n&&s.txt)d.n=s.txt.trim();
   });
   return o;
