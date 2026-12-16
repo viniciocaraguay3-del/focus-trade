@@ -1157,7 +1157,9 @@ document.addEventListener('paste',e=>{
   if(!f)return;
   e.preventDefault();useImg(target(),f);
 });
-function shrink(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);res(c.toDataURL('image/jpeg',.78))};i.onerror=rej;i.src=URL.createObjectURL(file)})}
+/* calidad alta: hasta 2560 px y WebP (nítido en textos y velas); JPEG solo si el navegador no tiene WebP */
+const enc=(c,q)=>{const w=c.toDataURL('image/webp',q);return w.startsWith('data:image/webp')?w:c.toDataURL('image/jpeg',Math.min(.95,q+.02))};
+function shrink(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,2560/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);res(enc(c,.92))};i.onerror=rej;i.src=URL.createObjectURL(file)})}
 const F=$('form'),kOf=e=>{const s=e.target.closest('.shot');return s&&s.dataset.k};
 F.addEventListener('change',e=>{if(e.target.matches('.shot input[type=file]')){const f=e.target.files[0];if(f)useImg(kOf(e),f)}});
 F.addEventListener('click',async e=>{
@@ -1523,7 +1525,7 @@ function renderAll(){
   renderHero();renderStats();renderMap();renderList();renderRules();renderFav();paintZon();paintEnt();paintTrig();paintPact();renderOpts();
 }
 {const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);$('daily').textContent=PH.day[n%PH.day.length]}
-window.FT={cloud,toast,imgGetL,imgClear,imgKeys,ERRS,
+window.FT={cloud,toast,enc,imgGetL,imgClear,imgKeys,ERRS,
   get D(){return D},set D(v){D=v},
   saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}},
   refresh(){norm();renderAll();renderChk();renderChips();if(!editing)renderTfSel()}};
@@ -1581,11 +1583,13 @@ async function start(){
     if(m!==knownMeta){knownMeta=m;F.setDoc(dref(),metaObj(D),{merge:true}).catch(fail)}
     FT.saveLocal();dirty=false;
   }
-  /* capturas: un documento por imagen (si pesa mucho, se achica) */
-  const fit=src=>src.length<=900000?Promise.resolve(src):new Promise(res=>{const i=new Image();i.onload=()=>{let w=i.width,h=i.height,s=Math.min(1,1000/Math.max(w,h)),q=.65,out;const c=document.createElement('canvas');do{c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);s*=.8;q=Math.max(.45,q-.05)}while(out.length>900000&&s>.1);res(out)};i.onerror=()=>res(src);i.src=src});
-  cl.imgSet=(k,v)=>{if(uid&&v)fit(v).then(d=>F.setDoc(dref('imgs',k),{d})).catch(fail)};
-  cl.imgDel=k=>{if(uid)F.deleteDoc(dref('imgs',k)).catch(()=>{})};
-  cl.imgGet=k=>uid?F.getDoc(dref('imgs',k)).then(s=>s.exists()?s.data().d:null).catch(()=>null):Promise.resolve(null);
+  /* capturas: un documento por imagen; si pasa de ~900 KB se reparte en varias partes (k, k~1, k~2…) para no perder calidad */
+  const CH=900000;
+  const fit=src=>src.length<=6e6?Promise.resolve(src):new Promise(res=>{const i=new Image();i.onload=()=>{let s=Math.min(1,2560/Math.max(i.width,i.height)),q=.88,out;const c=document.createElement('canvas'),g=c.getContext('2d');do{c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);g.drawImage(i,0,0,c.width,c.height);out=FT.enc(c,q);s*=.85;q=Math.max(.7,q-.04)}while(out.length>6e6&&s>.2);res(out)};i.onerror=()=>res(src);i.src=src});
+  cl.imgSet=(k,v)=>{if(uid&&v)fit(v).then(async d=>{const n=Math.ceil(d.length/CH);for(let p=n-1;p>=0;p--)await F.setDoc(dref('imgs',p?k+'~'+p:k),p?{d:d.slice(p*CH,(p+1)*CH)}:{d:d.slice(0,CH),n})}).catch(fail)};
+  cl.imgDel=k=>{if(uid)F.getDoc(dref('imgs',k)).then(s=>{const n=s.exists()&&s.data().n||1;for(let p=0;p<n;p++)F.deleteDoc(dref('imgs',p?k+'~'+p:k)).catch(()=>{})}).catch(()=>{})};
+  cl.imgGet=k=>uid?F.getDoc(dref('imgs',k)).then(async s=>{if(!s.exists())return null;const{d,n}=s.data();if(!(n>1))return d;
+    const rest=await Promise.all(Array.from({length:n-1},(_,p)=>F.getDoc(dref('imgs',k+'~'+(p+1))).then(x=>x.exists()?x.data().d:null)));return rest.includes(null)?null:d+rest.join('')}).catch(()=>null):Promise.resolve(null);
 
   /* al iniciar sesión: unir lo local con lo de la nube y escuchar cambios */
   async function attach(u){
