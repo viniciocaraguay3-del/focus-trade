@@ -1213,7 +1213,7 @@ function buildTf(t){
       <div class="w2 ctx"><label>Estructura</label><div class="seg" data-f="e" style="margin-top:6px">${STRU.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${d.e===v}">${l}</button>`).join('')}</div></div>
       <div class="w4 ctx">${listH('z',d.z||[])}</div>
       <div class="w2 zon"><label>Ubicación de la zona</label><div class="seg" data-f="u" style="margin-top:6px">${Object.entries(UBN).map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${d.u===v}">${l}</button>`).join('')}</div></div>
-      <label class="w2 zon">Del fractal de<select data-f="uf"><option value="">Elige la temporalidad del impulso</option>${TFS.slice(0,TFS.indexOf(x)).map(y=>`<option value="${y}"${d.uf===y?' selected':''}>${y} · ${tfName(y)}</option>`).join('')}</select><span class="fh">Lo que le da validez a la zona.</span></label>
+      <label class="w2 zon">Del fractal de<select data-f="uf"><option value="">Elige la temporalidad del impulso</option>${TFS.map(y=>`<option value="${y}"${d.uf===y?' selected':''}>${y} · ${tfName(y)}</option>`).join('')}</select><span class="fh">Lo que le da validez a la zona.</span></label>
       <div class="w4">${listH('g',d.g||[])}</div>
       <div class="w4">${listH('a',d.a||[])}</div>
       <div class="w2">${shotH('tf-'+x,'Captura de '+x)}</div>
