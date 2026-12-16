@@ -433,6 +433,7 @@ details.mored>.grid2 .card{box-shadow:none}
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
       <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
       <div class="card"><h2>Temporalidades alineadas</h2><p class="hint" style="margin:-6px 0 10px">Todas en la misma dirección, o no.</p><div id="m-al"></div></div>
+      <div class="card"><h2>Impulso con BOS o sin BOS</h2><p class="hint" style="margin:-6px 0 10px">Cuando tomas un retroceso como impulso para marcar tu Fibo.</p><div id="m-bos"></div></div>
       <div class="card"><h2>Zona en el extremo o en el 50%</h2><div id="m-loc"></div></div>
       <div class="card"><h2>Por palabra clave</h2><p class="hint" style="margin:-6px 0 10px">Lo que la app encontró en lo que escribiste.</p><div id="m-kw"></div></div>
       <div class="card"><h2>Por setup</h2><p class="hint" style="margin:-6px 0 10px">Tus setups con datos: acierto y R de cada uno.</p><div id="m-su"></div></div>
@@ -587,7 +588,17 @@ details.mored>.grid2 .card{box-shadow:none}
     <label style="margin-top:14px">Corrección: ¿qué me faltó ver?<textarea id="f-cor" placeholder="Ej.: no consideré la estructura de M5; el precio solo hizo un retroceso profundo y ahí podía cerrar con +$23."></textarea><span class="fh">Lo que hoy ves y en el momento se te pasó. Escríbelo aunque la operación haya salido bien.</span></label>
   </div>
 
-  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">plan, emociones, errores y posdata</span></summary>
+  <div class="grid2" style="margin-bottom:16px">
+    <div class="card"><h2>¿Cómo te sentías al entrar?</h2><div class="chips" id="f-emo"></div></div>
+    <div class="card">
+      <div class="row between" style="margin-bottom:14px"><h2 style="margin:0">¿Cometiste algún error?</h2><button type="button" class="linkb" id="err-edit" aria-pressed="false">Editar lista</button></div>
+      <div class="chips" id="f-err"></div>
+      <div class="rl" style="margin:12px 0 0"><input id="err-new" placeholder="Agregar otro error, ej.: No respeté el horario"><button type="button" id="err-add">Agregar</button></div>
+      <p class="hint" id="err-hint" hidden>Toca la × para quitar un error de la lista. Tus operaciones anteriores no cambian.</p>
+    </div>
+  </div>
+
+  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">plan y posdata</span></summary>
   <div class="card" id="c-bit">
     <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora anterior</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
     <p class="hint" style="margin:0 0 12px">Así guardabas antes el análisis de este registro. Los registros nuevos usan “Mi análisis, paso a paso”.</p>
@@ -606,15 +617,6 @@ details.mored>.grid2 .card{box-shadow:none}
     </div>
   </div>
 
-  <div class="grid2" style="margin-bottom:16px">
-    <div class="card"><h2>¿Cómo te sentías al entrar?</h2><div class="chips" id="f-emo"></div></div>
-    <div class="card">
-      <div class="row between" style="margin-bottom:14px"><h2 style="margin:0">¿Cometiste algún error?</h2><button type="button" class="linkb" id="err-edit" aria-pressed="false">Editar lista</button></div>
-      <div class="chips" id="f-err"></div>
-      <div class="rl" style="margin:12px 0 0"><input id="err-new" placeholder="Agregar otro error, ej.: No respeté el horario"><button type="button" id="err-add">Agregar</button></div>
-      <p class="hint" id="err-hint" hidden>Toca la × para quitar un error de la lista. Tus operaciones anteriores no cambian.</p>
-    </div>
-  </div>
 
   <div class="card">
     <label>Posdata<textarea id="f-ps" placeholder="Lo que quieras recordar cuando vuelvas a leer este registro."></textarea></label>
@@ -726,7 +728,7 @@ const TPL={
   'Indicadores':['Las medias móviles están a favor','El RSI no está en contra','El MACD confirma la dirección','Riesgo/beneficio de al menos 1:2','Opero en el horario de mi plan']
 };
 const EMOS=['Tranquilo','Confiado','Ansioso','Con miedo','Eufórico','Venganza','Aburrido'];
-const ERRS=['Entré tarde','Moví el stop','Cerré antes de tiempo','Sin plan','Arriesgué de más','Operé por venganza','Sobreoperé'];
+const ERRS=['Entré tarde','Moví el stop','Cerré antes de tiempo','Sin plan','Arriesgué de más','Operé por venganza','Sobreoperé','Cambié el objetivo por la fuerza del movimiento'];
 const ASSETS=['XAUUSD','EURUSD','GBPUSD','USDJPY','NAS100','US30','BTCUSD'];
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 /* temporalidades: orden top-down (de mayor a menor) */
@@ -918,6 +920,9 @@ if(!D||!Array.isArray(D.trades)||D.sample)D={trades:[],rules:[]};
 function norm(){
   if(!Array.isArray(D.rules))D.rules=[];
   if(!Array.isArray(D.errList))D.errList=ERRS.slice();
+  /* agregados a la lista de errores de quien ya la tenía (una sola vez, aunque luego lo quite) */
+  if(!Array.isArray(D.mig))D.mig=[];
+  if(!D.mig.includes('err-objetivo')){const x='Cambié el objetivo por la fuerza del movimiento';if(!D.errList.includes(x))D.errList.push(x);D.mig.push('err-objetivo')}
   if(!Array.isArray(D.favTf))D.favTf=FAV.slice();
   if(!Array.isArray(D.zones))D.zones=ZONES.slice();
   if(!Array.isArray(D.entries))D.entries=ENTS.slice();
@@ -1149,6 +1154,7 @@ function renderMap(){
   $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Escribe en tus pasos si es un retroceso o un impulso.');
   const LC=k=>t=>t.lec&&t.lec[k]?t.lec[k]:null;
   $('m-al').innerHTML=pbars(wrRows(group(ct,t=>t.al||null)),'Escribe hacia dónde va cada temporalidad en tus pasos (sube, baja, alcista, bajista).');
+  $('m-bos').innerHTML=pbars(wrRows(group(ct,t=>{const k=t.kw||[];return k.includes('Impulso sin BOS')?'Impulso sin BOS':k.includes('BOS')?'Impulso con BOS':null})),'Escribe si el impulso que marcaste tiene BOS o es un impulso sin BOS.');
   $('m-loc').innerHTML=pbars(wrRows(group(ct,t=>(t.loc||[]).map(x=>x==='50%'?'Zona en el 50%':'Zona en el extremo'))),'Escribe si la zona está en el extremo del impulso o en el 50%.');
   $('m-kw').innerHTML=pbars(wrRows(group(ct,t=>t.kw||[])),'Escribe tu análisis paso a paso y aquí verás cada concepto.');
   $('m-su').innerHTML=pbars(wrRows(group(ct,LC('su'))),'Elige el setup al final de tu análisis.');
@@ -1591,6 +1597,7 @@ const nrm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const KW=[
   ['Retroceso','tipo',/\b(retroceso|retrocesos|retroceder|retroceda|retrocede|retrocedio|pullback|correccion|corrige|corregir|corrija)\b/g],
   ['Impulso','tipo',/\b(continuacion|continuar|a favor (del|de la)|opero (el )?impulso|operar (el )?impulso|en impulso)\b/g],
+  ['Impulso sin BOS','con',/(\bimpulso sin (un )?bos\b|\bsin (un )?bos\b.{0,25}\bimpulso\b|\bretroceso\b.{0,20}\bcomo (un )?impulso\b|\bintento de retroceso\b|\bpierna sin bos\b)/g],
   ['BOS','con',/\b(bos|rompio|rompe|romper|ruptura|quiebre)\b/g,1],
   ['CHoCH','con',/\b(choch|cambio de estructura|cambio la estructura|cambio estructura|cambio de caracter|cambio estructural)\b/g,1],
   ['OB','con',/\b(ob|obs|order ?block|bloque de ordenes?)\b/g],
@@ -1919,10 +1926,10 @@ async function start(){
   /* texto estable para comparar (ordena claves también dentro de tfs) */
   const sj=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(sj).join(',')+']':'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+sj(o[k])).join(',')+'}'):JSON.stringify(o??null);
   const strip=t=>{const c=JSON.parse(JSON.stringify(t));delete c.s;return c};
-  const META=['rules','errList','favTf','zones','entries','trigs','pacts','setups'];
+  const META=['rules','errList','favTf','zones','entries','trigs','pacts','setups','mig'];
   const metaObj=o=>Object.fromEntries(META.map(k=>[k,Array.isArray(o[k])?o[k]:[]]));
   const metaStr=()=>JSON.stringify(metaObj(FT.D));
-  const metaIn=d=>{META.forEach(k=>{if(Array.isArray(d[k]))FT.D[k]=d[k]})};
+  const metaIn=d=>{META.forEach(k=>{if(Array.isArray(d[k]))FT.D[k]=d[k];else if(k==='mig')FT.D.mig=[]})};
   const dref=(...p)=>F.doc(db,'users',uid,...p);
   const fail=e=>{console.warn(e);if(Date.now()-lastErr>8000){lastErr=Date.now();FT.toast(e&&e.code==='permission-denied'?'La nube rechazó el guardado. Revisa las reglas de Firebase.':'No se pudo guardar en la nube. Se reintentará.')}};
 
