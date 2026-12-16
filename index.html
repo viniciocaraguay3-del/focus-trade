@@ -385,6 +385,8 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
       <div class="card"><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
       <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
+      <div class="card"><h2>Por tipo de operación</h2><p class="hint" style="margin:-6px 0 10px">¿Te paga más operar el retroceso o esperar el cambio de estructura?</p><div id="m-ty"></div></div>
+      <div class="card"><h2>Por ubicación de la zona</h2><div id="m-ub"></div></div>
       <div class="card"><h2>Por tipo de orden</h2><div id="m-ot"></div></div>
       <div class="card"><h2>Combinaciones de temporalidades</h2><p class="hint" style="margin:-6px 0 10px">Las temporalidades a las que les marcaste un rol, de mayor a menor.</p><div id="m-cmb"></div></div>
       <div class="card"><h2>Por tipo de gatillo</h2><div id="m-trg"></div></div>
@@ -442,6 +444,9 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
   <div class="card">
     <h2>Plan</h2>
     <div class="fg">
+      <div class="w4"><label>Tipo de operación</label><div class="seg" id="f-ty" style="margin-top:6px"><button type="button" data-v="CON" aria-pressed="false">Continuación</button><button type="button" data-v="RET" aria-pressed="false">Retroceso</button><button type="button" data-v="CHG" aria-pressed="false">Cambio de estructura</button></div></div>
+      <label class="w2 ret">Retroceso de la estructura de<select id="f-rtf"></select></label>
+      <label class="w2 ret">Objetivo del retroceso<input id="f-obj" placeholder="Ej.: 50% de la pierna de 2D / origen del BOS"></label>
       <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
       <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
       <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
@@ -629,6 +634,8 @@ const want=t=>t.dir==='C'?'alc':'baj';
 const ROLES=[['dir','Dirección'],['zon','Zona'],['gat','Gatillo'],['acc','Acción de precio']];
 const RLN=Object.fromEntries(ROLES);
 const OTN={MKT:'A mercado',LMT:'Limit'};
+const UBN={EXT:'Extremo',DES:'Descuento',EQ:'Equilibrio',PRE:'Premium'};
+const TYN={CON:'Continuación',RET:'Retroceso',CHG:'Cambio de estructura'};
 const otL=s=>s?s.split('+').map(k=>OTN[k]).join(' + '):'';
 const exL=k=>k==='MIX'?'Mixto':EXN[k];
 /* temporalidades con rol, de mayor a menor: "H1 dirección+zona → M10 gatillo" */
@@ -1022,6 +1029,8 @@ function renderMap(){
   $('m-ent').innerHTML=pbars(wrRows(group(ct,t=>t.ent)),'Marca el tipo de entrada en tus operaciones.');
   $('m-zon').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x].z)||[]))])),'Marca zonas clave en tus temporalidades.');
   $('m-ex').innerHTML=pbars(wrRows(group(ct,t=>t.ex?exL(t.ex):null)),'Marca cómo terminó (TP, SL, BE o manual) en tus operaciones.');
+  $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Marca el tipo de operación en el Plan.');
+  $('m-ub').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>{const d=t.tfs&&t.tfs[x];return d&&d.u?[UBN[d.u]+(d.uf?' del '+d.uf:'')]:[]}))])),'Marca la ubicación en la temporalidad con rol Zona.');
   $('m-ot').innerHTML=pbars(wrRows(group(ct,t=>t.ot?t.ot.split('+').map(k=>OTN[k]):null)),'Marca si la orden fue a mercado o Limit.');
   $('m-cmb').innerHTML=pbars(wrRows(group(ct,combo)),'Marca el rol (Dirección, Zona, Gatillo, Acción de precio) en dos o más temporalidades.');
   const tfList=k=>t=>[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x][k])||[]))];
@@ -1190,6 +1199,7 @@ function roleUI(p){
   const r=[...p.querySelectorAll('[data-f=r] [aria-pressed=true]')].map(c=>c.dataset.v);
   const ctx=!r.length||r.includes('dir')||r.includes('zon');
   p.querySelectorAll('.ctx').forEach(el=>el.hidden=!ctx);
+  p.querySelectorAll('.zon').forEach(el=>el.hidden=!r.includes('zon'));
   lw(p,'g').parentElement.hidden=!r.includes('gat');
   lw(p,'a').parentElement.hidden=!r.includes('acc');
 }
@@ -1202,6 +1212,8 @@ function buildTf(t){
       <div class="w2 ctx"><label>Sesgo</label><div class="seg bias" data-f="b" style="margin-top:6px">${Object.keys(BIAS).map(b=>`<button type="button" data-v="${b}" aria-pressed="${d.b===b}">${ARW[b]} ${BIAS[b]}</button>`).join('')}</div></div>
       <div class="w2 ctx"><label>Estructura</label><div class="seg" data-f="e" style="margin-top:6px">${STRU.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${d.e===v}">${l}</button>`).join('')}</div></div>
       <div class="w4 ctx">${listH('z',d.z||[])}</div>
+      <div class="w2 zon"><label>Ubicación de la zona</label><div class="seg" data-f="u" style="margin-top:6px">${Object.entries(UBN).map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${d.u===v}">${l}</button>`).join('')}</div></div>
+      <label class="w2 zon">Del fractal de<select data-f="uf"><option value="">Elige la temporalidad del impulso</option>${TFS.slice(0,TFS.indexOf(x)).map(y=>`<option value="${y}"${d.uf===y?' selected':''}>${y} · ${tfName(y)}</option>`).join('')}</select><span class="fh">Lo que le da validez a la zona.</span></label>
       <div class="w4">${listH('g',d.g||[])}</div>
       <div class="w4">${listH('a',d.a||[])}</div>
       <div class="w2">${shotH('tf-'+x,'Captura de '+x)}</div>
@@ -1236,6 +1248,7 @@ function readTf(old){
     const ctx=!r.length||r.includes('dir')||r.includes('zon');
     /* solo se guarda lo que se ve según el rol */
     o[x]={r,b:ctx?segVal(p.querySelector('[data-f=b]')):'',e:ctx?segVal(p.querySelector('[data-f=e]')):'',z:ctx?lSel(lw(p,'z')):[],
+      u:r.includes('zon')?segVal(p.querySelector('[data-f=u]')):'',uf:r.includes('zon')?p.querySelector('[data-f=uf]').value:'',
       g:r.includes('gat')?lSel(lw(p,'g')):[],a:r.includes('acc')?lSel(lw(p,'a')):[],
       n:p.querySelector('[data-f=n]').value.trim(),i:!!(old&&old[x]&&old[x].i)};
   }
@@ -1266,7 +1279,9 @@ function rprev(){
   $('pprev').innerHTML=!p?'Escribe entrada, stop y take profit para ver tu riesgo/beneficio planeado.':p.bad?`<span class="neg">Revisa el stop y el TP: en una ${dir==='C'?'compra el stop va abajo y el TP arriba':'venta el stop va arriba y el TP abajo'} de la entrada.</span>`
     :`Riesgo/beneficio planeado: <b>1 : ${p.rr.toFixed(p.rr<10?2:1)}</b> (stop de ${p.s} · objetivo de ${p.t})`;
 }
-const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','ps'];
+const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','ps','rtf','obj'];
+let ty='';
+const tyUI=()=>{setSeg($('f-ty'),ty);document.querySelectorAll('.ret').forEach(el=>el.hidden=ty!=='RET')};
 function fillForm(t){
   editing=t||null;
   $('form-title').textContent=t?'Editar registro':'Nuevo registro';
@@ -1279,6 +1294,8 @@ function fillForm(t){
   mv=t&&t.mv||'';setSeg($('f-mv'),mv);
   ex=t&&stOf(t)==='C'?exOf(t):'TP';mo=t&&t.res<0?'L':'W';exOut();
   ot=t&&t.ot||'';setSeg($('f-ot'),ot);
+  if(!$('f-rtf').options.length)$('f-rtf').innerHTML='<option value="">Elige la temporalidad</option>'+TFS.map(y=>`<option value="${y}">${y} · ${tfName(y)}</option>`).join('');
+  ty=t&&t.ty||'';
   FIELDS.forEach(f=>$('f-'+f).value=t?t[f]??'':'');
   $('f-res').value=t&&t.res?Math.abs(t.res):'';resAuto=false;
   const es=t&&Array.isArray(t.ents)&&t.ents.length>1?t.ents:null;
@@ -1292,7 +1309,7 @@ function fillForm(t){
   ['a','b'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
   shotEl('a').hidden=!(t&&t.ia);
   if(t){['a','b'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
-  stUI();rprev();
+  stUI();rprev();tyUI();
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
 let ex='TP',mo='W',ot='';
@@ -1301,6 +1318,7 @@ const exOut=()=>{out=ex==='TP'?'W':ex==='SL'?'L':ex==='BE'?'B':mo;$('mo-wrap').h
 $('f-ex').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){ex=b.dataset.v;exOut();rprev()}});
 $('f-mo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){mo=b.dataset.v;exOut();rprev()}});
 $('f-st').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){st=b.dataset.v;stUI()}});
+$('f-ty').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){ty=ty===b.dataset.v?'':b.dataset.v;tyUI()}});
 $('f-ses').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){ses=ses===b.dataset.v?'':b.dataset.v;setSeg($('f-ses'),ses)}});
 $('f-mv').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){mv=mv===b.dataset.v?'':b.dataset.v;setSeg($('f-mv'),mv)}});
 ['f-risk','f-res','f-en','f-sl','f-tp'].forEach(id=>$(id).addEventListener('input',rprev));
@@ -1391,12 +1409,13 @@ $('form').addEventListener('submit',async e=>{
   const t=editing&&D.trades.includes(editing)?editing:{id:uid()};
   const oldTfs=t.tfs||{},tfs=readTf(oldTfs);
   const v={};FIELDS.forEach(f=>v[f]=$('f-'+f).value.trim());
+  if(ty!=='RET'){v.rtf='';v.obj=''}
   const r1=st!=='C'?0:out==='L'?-amt:out==='B'?0:amt;
   const e1={ot:'EDC'.includes(st)?ot:'',lot:v.lot,en:v.en,sl:v.sl,tp:v.tp,ex:st==='C'?ex:'',risk:v.risk,res:r1};
   const all=[e1,...ms],exs=[...new Set(all.map(e=>e.ex))];
   /* con varias entradas: el registro guarda el total; cada entrada queda en ents */
   const multi=ms.length>0,totRisk=all.reduce((a,e)=>a+num(e.risk),0);
-  Object.assign(t,v,{t:$('f-t').value,a,dir,st,ses,mv,tfs,ex:st!=='C'?'':multi&&exs.length>1?'MIX':ex,ot:multi?[...new Set(all.map(e=>e.ot).filter(Boolean))].join('+'):e1.ot,
+  Object.assign(t,v,{t:$('f-t').value,a,dir,st,ses,mv,tfs,ty,ex:st!=='C'?'':multi&&exs.length>1?'MIX':ex,ot:multi?[...new Set(all.map(e=>e.ot).filter(Boolean))].join('+'):e1.ot,
     ents:multi?all:[],risk:multi?(totRisk?String(+totRisk.toFixed(2)):''):v.risk,
     res:multi?+all.reduce((a,e)=>a+e.res,0).toFixed(2):r1,chk:[...$('f-chk').querySelectorAll('input:checked')].map(i=>i.value),rn:D.rules.length,emo,errs:errs.slice()});
   for(const k of ['a','b']){
@@ -1460,9 +1479,9 @@ if(inClaude)window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
 $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
+  const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
