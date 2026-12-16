@@ -431,7 +431,7 @@ details.mored>.grid2 .card{box-shadow:none}
     <div class="grid2">
       <div class="card"><h2>Ganadas a favor de cada temporalidad</h2><div id="m-tf"></div></div>
       <div class="card"><h2>Por sesión</h2><div id="m-ses"></div></div>
-      <div class="card"><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
+      <div class="card" hidden><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
       <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
       <div class="card"><h2>Temporalidades alineadas</h2><p class="hint" style="margin:-6px 0 10px">Todas en la misma dirección, o no.</p><div id="m-al"></div></div>
@@ -551,7 +551,7 @@ details.mored>.grid2 .card{box-shadow:none}
     <p class="sub" id="e1-h" hidden style="margin:0 0 12px;border:0;padding:0">Entrada 1</p>
     <div class="fg">
       <div class="w4"><label>Tipo de orden</label><div class="seg" id="f-ot" style="margin-top:6px"><button type="button" data-v="MKT" aria-pressed="false">A mercado (ejecución)</button><button type="button" data-v="LMT" aria-pressed="false">Limit</button></div></div>
-      <label class="w2">Tipo de entrada<input id="f-ent" list="ents" placeholder="Ej.: Order flow"></label>
+      <label class="w2" hidden>Tipo de entrada<input id="f-ent" list="ents" placeholder="Ej.: Order flow"></label>
       <label class="w2">Lotaje<input id="f-lot" inputmode="decimal" placeholder="0.10"></label>
       <label>Entrada<input id="f-en" inputmode="decimal" placeholder="Precio"></label>
       <label>Stop loss<input id="f-sl" inputmode="decimal" placeholder="Precio"></label>
