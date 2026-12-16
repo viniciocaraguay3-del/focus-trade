@@ -267,6 +267,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .lsum .ch{font:800 16px Sora,sans-serif;display:block;margin-bottom:4px}
 .lsum .q{color:var(--mute);opacity:.75}
 .lsum .st{display:inline-block;margin-top:6px;font-weight:700}
+.stp-img{margin:12px 0 4px}
 .stp-rl{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.85}.stp-ro{margin-bottom:4px}
 .stp{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;background:var(--card2)}
 .stp-n{font:800 16px Sora,sans-serif}
@@ -1665,10 +1666,11 @@ function kwH(s){const auto=detect(s.txt).filter(x=>!(s.rm||[]).includes(x));
 function stepH(s,i,n){const[q,ph]=PROMPT[pIdx(i,n)];
   return`<div class="stp" data-sid="${s.sid}"><div class="row between"><b class="stp-n">Paso ${i+1}</b><button type="button" class="linkb stp-x">Quitar</button></div>
     <div class="tfrow">${tfRowH(s,false)}</div>
+    <div class="stp-img">${shotH('st-'+s.sid,'Captura de esta temporalidad')}</div>
     <p class="stp-rl">¿Para qué usaste esta temporalidad? <span class="opt">(puedes marcar varias)</span></p><div class="chips stp-ro">${roH(s)}</div>
     <label class="stp-q">${q}<textarea class="stp-t" placeholder="${esc(ph)}">${esc(s.txt)}</textarea></label>
     <div class="kws">${kwH(s)}</div>
-    ${shotH('st-'+s.sid,'Captura del paso')}</div>`}
+    </div>`}
 const sOf=el=>S.find(s=>s.sid===el.closest('.stp').dataset.sid);
 function renumber(){const n=S.length;[...$('steps').children].forEach((el,i)=>{el.querySelector('.stp-n').textContent='Paso '+(i+1);const[q,ph]=PROMPT[pIdx(i,n)];el.querySelector('.stp-q').firstChild.textContent=q;el.querySelector('.stp-t').placeholder=ph});stpSum()}
 function buildSteps(t){
