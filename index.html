@@ -584,6 +584,7 @@ details.mored>.grid2 .card{box-shadow:none}
     <h2>Resultado final</h2>
     <div class="shots" id="shots-ab"></div>
     <label style="margin-top:16px">¿Qué me enseñó el gráfico hoy?<textarea id="f-nota" placeholder="Ej.: el OB de M45 sin BOS aguantó solo después del barrido; el CHoCH de M5 llegó tras tomar la liquidez."></textarea></label>
+    <label style="margin-top:14px">Corrección: ¿qué me faltó ver?<textarea id="f-cor" placeholder="Ej.: no consideré la estructura de M5; el precio solo hizo un retroceso profundo y ahí podía cerrar con +$23."></textarea><span class="fh">Lo que hoy ves y en el momento se te pasó. Escríbelo aunque la operación haya salido bien.</span></label>
   </div>
 
   <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">plan, emociones, errores y posdata</span></summary>
@@ -1417,7 +1418,7 @@ function rprev(){
   $('pprev').innerHTML=!p?'Escribe entrada, stop y take profit para ver tu riesgo/beneficio planeado.':p.bad?`<span class="neg">Revisa el stop y el TP: en una ${dir==='C'?'compra el stop va abajo y el TP arriba':'venta el stop va arriba y el TP abajo'} de la entrada.</span>`
     :`Riesgo/beneficio planeado: <b>1 : ${p.rr.toFixed(p.rr<10?2:1)}</b> (stop de ${p.s} · objetivo de ${p.t})`;
 }
-const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','ps','obj'];
+const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','cor','ps','obj'];
 let ty='';
 const tyUI=()=>{setSeg($('f-ty'),ty);document.querySelectorAll('.ret').forEach(el=>el.hidden=ty!=='RET');lecSum()};
 function fillForm(t){
@@ -1724,7 +1725,7 @@ function paintSim(){clearTimeout(simT);simT=setTimeout(()=>{
     const ch=t.steps?t.steps.map(s=>s.tf||'?').join(' → '):roleTfs(t).join(' → ');
     return`<details class="simr"><summary><span><b>${esc(t.a)}</b> · ${fdate(t.t).slice(0,10)}${ch?' · '+esc(ch):''}</span><span class="${c?(t.res>0?'pos':t.res<0?'neg':''):'opt'}">${c?money(t.res)+(rr!==null?' · '+(rr>0?'+':'')+rr.toFixed(1)+'R':''):STS[stOf(t)]}</span><span class="opt">${Math.round(r.s*100)}% parecido</span></summary>
       <div class="kws">${r.common.slice(0,8).map(k=>`<span class="kw sm">${esc(kLabel(k))}</span>`).join('')}</div>
-      ${t.steps?t.steps.map(s=>`<p class="simp"><b>${esc(s.tf||'?')}:</b> ${esc(s.txt)}</p>`).join(''):''}${t.nota?`<p class="simp"><b>Lo que te enseñó:</b> ${esc(t.nota)}</p>`:''}</details>`}).join('');
+      ${t.steps?t.steps.map(s=>`<p class="simp"><b>${esc(s.tf||'?')}:</b> ${esc(s.txt)}</p>`).join(''):''}${t.nota?`<p class="simp"><b>Lo que te enseñó:</b> ${esc(t.nota)}</p>`:''}${t.cor?`<p class="simp"><b>Lo que te faltó ver:</b> ${esc(t.cor)}</p>`:''}</details>`}).join('');
 },250)}
 /* roles por temporalidad a partir del orden de los pasos: el primero da dirección, los del medio zona y el último el gatillo */
 function deriveSteps(o,st){
@@ -1858,8 +1859,8 @@ $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Qué me faltó ver','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.cor||'',t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
