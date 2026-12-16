@@ -1606,6 +1606,7 @@ const KW=[
   ['CHoCH','con',/\b(choch|cambio de estructura|cambio la estructura|cambio estructura|cambio de caracter|cambio estructural)\b/g,1],
   ['OB','con',/\b(ob|obs|order ?block|bloque de ordenes?)\b/g],
   ['FVG / IMB','con',/\b(fvg|imb|imbalance|desequilibrio|ineficiencia)\b/g],
+  ['Réplica de fractales','con',/\b(replicas? (de|del) (los )?fractal(es)?|fractal(es)? replicad[oa]s?|replica fractal)\b/g],
   ['Order flow','con',/\border ?flow\b/g],
   ['Tridente vectorial','con',/\btridente\b/g],
   ['Barrido / liquidez','con',/\b(barri\w*|barre|barrer|sweep|liquidez)\b/g,1],
@@ -1758,7 +1759,7 @@ function deriveSteps(o,st){
     const dr=sDir(s);if(dr&&!d.b)d.b=dr;
     if(!d.e)d.e=g.includes('CHoCH')?'CHoCH':g.includes('BOS')?'BOS':'';
     const zs=g.filter(x=>['OB','FVG / IMB','Order flow','Oferta','Demanda'].includes(x));if(zs.length&&!(d.z||[]).length)d.z=zs;
-    if(rs.includes('gat')){const gs=g.filter(x=>['OB','FVG / IMB','Order flow','Tridente vectorial'].includes(x));if(gs.length&&!(d.g||[]).length)d.g=gs}
+    if(rs.includes('gat')){const gs=g.filter(x=>['OB','FVG / IMB','Réplica de fractales','Order flow','Tridente vectorial'].includes(x));if(gs.length&&!(d.g||[]).length)d.g=gs}
     if(!(rs.length===1&&rs[0]==='dir')&&!d.u)d.u=g.includes('Extremo')?'EXT':g.includes('50%')?'EQ':'';
     if(!d.n&&s.txt)d.n=s.txt.trim();
   });
