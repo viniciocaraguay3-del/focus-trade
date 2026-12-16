@@ -267,6 +267,21 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .lsum .ch{font:800 16px Sora,sans-serif;display:block;margin-bottom:4px}
 .lsum .q{color:var(--mute);opacity:.75}
 .lsum .st{display:inline-block;margin-top:6px;font-weight:700}
+.stp{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;background:var(--card2)}
+.stp-n{font:800 16px Sora,sans-serif}
+.stp .tfrow{margin:10px 0 12px}
+.stp-q{font-weight:600}
+.stp-t{min-height:96px;font-size:16px;line-height:1.5}
+.kws{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.kw{min-height:32px;padding:4px 10px;border-radius:999px;font:600 13px Manrope,sans-serif;background:var(--field);border:1px solid var(--line);color:var(--ink)}
+.kw.man{border-style:dashed}
+.kw.plus{background:transparent;color:var(--mute);border-style:dashed}
+.kw.sm{min-height:0;padding:3px 10px;display:inline-block}
+.kw.t{border-color:var(--em);color:var(--em)}
+.kw.ok{background:var(--mint);color:var(--win);border-color:transparent}
+.kw.no{background:var(--rose);color:var(--loss);border-color:transparent}
+.kw-in{display:inline-block;width:12em;min-height:32px;margin:0;padding:4px 10px;border-radius:999px;font-size:14px}
+.stp .shot{margin-top:12px}
 details.mored{padding:0;overflow:hidden}
 details.mored>summary{cursor:pointer;list-style:none;padding:18px 20px;font:700 17px Sora,sans-serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 details.mored>summary::-webkit-details-marker{display:none}
@@ -410,9 +425,10 @@ details.mored>.grid2 .card{box-shadow:none}
       <div class="card"><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
       <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
+      <div class="card"><h2>Temporalidades alineadas</h2><p class="hint" style="margin:-6px 0 10px">Todas en la misma dirección, o no.</p><div id="m-al"></div></div>
+      <div class="card"><h2>Zona en el extremo o en el 50%</h2><div id="m-loc"></div></div>
+      <div class="card"><h2>Por palabra clave</h2><p class="hint" style="margin:-6px 0 10px">Lo que la app encontró en lo que escribiste.</p><div id="m-kw"></div></div>
       <div class="card"><h2>Por setup</h2><p class="hint" style="margin:-6px 0 10px">Tus setups con datos: acierto y R de cada uno.</p><div id="m-su"></div></div>
-      <div class="card"><h2>Origen de la zona</h2><p class="hint" style="margin:-6px 0 10px">¿Te funcionan las zonas que no vienen de un BOS?</p><div id="m-zo"></div></div>
-      <div class="card"><h2>Liquidez antes de confirmar</h2><div id="m-br"></div></div>
       <div class="card"><h2>Por tipo de operación</h2><p class="hint" style="margin:-6px 0 10px">¿Te paga más operar el retroceso o esperar el cambio de estructura?</p><div id="m-ty"></div></div>
       <div class="card"><h2>Por ubicación de la zona</h2><div id="m-ub"></div></div>
       <div class="card"><h2>Por tipo de orden</h2><div id="m-ot"></div></div>
@@ -461,7 +477,18 @@ details.mored>.grid2 .card{box-shadow:none}
     <datalist id="assets"></datalist>
   </div>
 
-  <div class="card" id="c-lec">
+  <div class="card" id="c-stp">
+    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Mi análisis, paso a paso</h2><button type="button" class="linkb" id="stp-rep">↺ Repetir último</button></div>
+    <p class="hint" style="margin:0 0 14px">Escribe con tus palabras lo que viste en cada temporalidad, en el orden en que lo analizaste. La app saca sola las palabras clave; si alguna está mal, tócala para quitarla.</p>
+    <div class="lsum" id="stp-sum" aria-live="polite"></div>
+    <div id="steps"></div>
+    <button type="button" id="stp-add" style="margin-top:12px">+ Agregar paso</button>
+    <p class="sub" style="margin-top:18px">Setup <span class="opt">(opcional)</span></p>
+    <div class="chips" id="stp-su" style="margin-top:12px"></div>
+    <datalist id="kw-list"></datalist>
+  </div>
+
+  <div class="card" id="c-lec" hidden>
     <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Tu lectura</h2><button type="button" class="linkb" id="lec-rep">↺ Repetir último setup</button></div>
     <p class="hint" style="margin:0 0 14px">Responde en el orden en que lees el gráfico. Toca solo lo que aplique; nada es obligatorio.</p>
     <div class="lsum" id="lec-sum" aria-live="polite"></div>
@@ -550,10 +577,10 @@ details.mored>.grid2 .card{box-shadow:none}
     <label style="margin-top:16px">¿Qué me enseñó el gráfico hoy?<textarea id="f-nota" placeholder="Ej.: el OB de M45 sin BOS aguantó solo después del barrido; el CHoCH de M5 llegó tras tomar la liquidez."></textarea></label>
   </div>
 
-  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">bitácora por temporalidad, plan, emociones, errores y posdata</span></summary>
-  <div class="card">
-    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora por temporalidad</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
-    <p class="hint" style="margin:0 0 12px">Las temporalidades de tu lectura ya quedan registradas solas. Aquí agregas, si quieres, la captura o una nota de cada una. Las favoritas (★) salen primero en tu lectura.</p>
+  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">plan, emociones, errores y posdata</span></summary>
+  <div class="card" id="c-bit">
+    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora anterior</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
+    <p class="hint" style="margin:0 0 12px">Así guardabas antes el análisis de este registro. Los registros nuevos usan “Mi análisis, paso a paso”.</p>
     <div id="tf-sel"></div>
     <p class="empty" id="tf-empty">Marca al menos una temporalidad para escribir tu análisis.</p>
     <div id="tf-box"></div>
@@ -890,7 +917,7 @@ function norm(){
 }
 norm();
 const closed=()=>D.trades.filter(t=>stOf(t)==='C');
-const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
+const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
 /* puente con la nube: el módulo de Firebase (al final) reemplaza estas funciones cuando hay sesión */
 const cloud={push(){},imgSet(){},imgGet(){return Promise.resolve(null)},imgDel(){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('No se pudo guardar. ¿Poco espacio en el celular?')}cloud.push()};
@@ -1109,11 +1136,12 @@ function renderMap(){
   $('m-ent').innerHTML=pbars(wrRows(group(ct,t=>t.ent)),'Marca el tipo de entrada en tus operaciones.');
   $('m-zon').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x].z)||[]))])),'Marca zonas clave en tus temporalidades.');
   $('m-ex').innerHTML=pbars(wrRows(group(ct,t=>t.ex?exL(t.ex):null)),'Marca cómo terminó (TP, SL, BE o manual) en tus operaciones.');
-  $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Marca qué operas en Tu lectura.');
+  $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Escribe en tus pasos si es un retroceso o un impulso.');
   const LC=k=>t=>t.lec&&t.lec[k]?t.lec[k]:null;
-  $('m-su').innerHTML=pbars(wrRows(group(ct,LC('su'))),'Elige el setup en el paso 5 de Tu lectura.');
-  $('m-zo').innerHTML=pbars(wrRows(group(ct,t=>t.lec&&t.lec.lzo?(t.lec.lzo==='BOS'?'Zona con BOS':'Zona sin BOS'):null)),'Marca el origen de la zona en el paso 3.');
-  $('m-br').innerHTML=pbars(wrRows(group(ct,t=>t.lec&&t.lec.lbr?(t.lec.lbr==='B'?'Barrió y luego confirmó':'Confirmó sin barrer'):null)),'Marca la liquidez en el paso 4.');
+  $('m-al').innerHTML=pbars(wrRows(group(ct,t=>t.al||null)),'Escribe hacia dónde va cada temporalidad en tus pasos (sube, baja, alcista, bajista).');
+  $('m-loc').innerHTML=pbars(wrRows(group(ct,t=>(t.loc||[]).map(x=>x==='50%'?'Zona en el 50%':'Zona en el extremo'))),'Escribe si la zona está en el extremo del impulso o en el 50%.');
+  $('m-kw').innerHTML=pbars(wrRows(group(ct,t=>t.kw||[])),'Escribe tu análisis paso a paso y aquí verás cada concepto.');
+  $('m-su').innerHTML=pbars(wrRows(group(ct,LC('su'))),'Elige el setup al final de tu análisis.');
   $('m-ub').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>{const d=t.tfs&&t.tfs[x];return d&&d.u?[UBN[d.u]+(d.uf?' del '+d.uf:'')]:[]}))])),'Marca la ubicación en la temporalidad con rol Zona.');
   $('m-ot').innerHTML=pbars(wrRows(group(ct,t=>t.ot?t.ot.split('+').map(k=>OTN[k]):null)),'Marca si la orden fue a mercado o Limit.');
   $('m-cmb').innerHTML=pbars(wrRows(group(ct,combo)),'Marca el rol (Dirección, Zona, Gatillo, Acción de precio) en dos o más temporalidades.');
@@ -1225,7 +1253,7 @@ function showImg(k,src){const s=shotEl(k);if(!s)return;const p=s.querySelector('
   s.classList.toggle('has',!!src);s.querySelector('.drop b').textContent=src?'Cambiar imagen':'Subir imagen'}
 let actK=null;
 function setAct(k){actK=k;document.querySelectorAll('.shot').forEach(s=>s.classList.toggle('act',s.dataset.k===k))}
-const shotName=k=>k==='a'?'“antes”':k==='b'?'“después”':'de '+k.slice(3);
+const shotName=k=>k==='a'?'“antes”':k==='b'?'“después”':k.startsWith('st-')?'del paso':'de '+k.slice(3);
 function useImg(k,f){setAct(null);shrink(f).then(src=>{imgs[k]=src;showImg(k,src);toast(`Captura ${shotName(k)} lista`)}).catch(()=>toast('No se pudo leer esa imagen'))}
 const seen=s=>s&&s.offsetParent!==null;
 const target=()=>{if(actK&&seen(shotEl(actK)))return actK;const s=[...document.querySelectorAll('#form .shot')].find(s=>seen(s)&&!s.classList.contains('has'));return s?s.dataset.k:'a'};
@@ -1397,7 +1425,7 @@ function fillForm(t){
   ot=t&&t.ot||'';setSeg($('f-ot'),ot);
   ty=t&&t.ty||'';
   L={...lecEmpty(),...(t&&t.lec?JSON.parse(JSON.stringify(t.lec)):{})};if(t&&!t.lec&&t.rtf)L.lt=t.rtf;lOpen={};
-  $('more-d').open=!!(t&&!t.lec&&t.tfs&&Object.keys(t.tfs).length);
+  const oldT=t&&!t.steps&&TFS.some(x=>(t.tfm||t.tfs||{})[x]);$('more-d').open=!!oldT;$('c-bit').hidden=!oldT;
   FIELDS.forEach(f=>$('f-'+f).value=t?t[f]??'':'');
   $('f-res').value=t&&t.res?Math.abs(t.res):'';resAuto=false;
   const es=t&&Array.isArray(t.ents)&&t.ents.length>1?t.ents:null;
@@ -1407,7 +1435,7 @@ function fillForm(t){
   emo=t?t.emo||'':'';errs=t?(t.errs||[]).slice():[];renderChips();
   renderChk(t?t.chk:[]);
   imgs={};setAct(null);
-  buildTf(t);
+  buildTf(t);buildSteps(t);
   ['a','b'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
   shotEl('a').hidden=!(t&&t.ia);
   if(t){['a','b'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
@@ -1547,6 +1575,122 @@ function deriveTfs(man,l){
   return o;
 }
 
+/* análisis paso a paso: escribes con tus palabras y la app saca las palabras clave */
+const nrm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+/* [etiqueta, grupo, patrón, se puede negar ("no hizo BOS" → "Sin BOS")] */
+const KW=[
+  ['Retroceso','tipo',/\b(retroceso|retrocesos|retroceder|retroceda|retrocede|retrocedio|pullback|correccion|corrige|corregir|corrija)\b/g],
+  ['Impulso','tipo',/\b(continuacion|continuar|a favor (del|de la)|opero (el )?impulso|operar (el )?impulso|en impulso)\b/g],
+  ['BOS','con',/\b(bos|rompio|rompe|romper|ruptura|quiebre)\b/g,1],
+  ['CHoCH','con',/\b(choch|cambio de estructura|cambio la estructura|cambio estructura|cambio de caracter|cambio estructural)\b/g,1],
+  ['OB','con',/\b(ob|obs|order ?block|bloque de ordenes?)\b/g],
+  ['FVG / IMB','con',/\b(fvg|imb|imbalance|desequilibrio|ineficiencia)\b/g],
+  ['Order flow','con',/\border ?flow\b/g],
+  ['Tridente vectorial','con',/\btridente\b/g],
+  ['Barrido / liquidez','con',/\b(barri\w*|barre|barrer|sweep|liquidez)\b/g,1],
+  ['Oferta','con',/\boferta\b/g],
+  ['Demanda','con',/\bdemanda\b/g],
+  ['Extremo','loc',/\b(extremo|origen|base del impulso)\b/g],
+  ['50%','loc',/(\b50 ?%|\b50 por ciento\b|\bequilibrio\b|\bmitad\b)/g]
+];
+const NEG=/\b(no|sin|ni|nunca)\b(\s+\S+){0,2}\s*$/;
+function dirOf(n){
+  const ex=[[n.search(/\balcista\b/),'alc'],[n.search(/\bbajista\b/),'baj']].filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]);
+  if(ex.length)return ex[0][1];
+  const v=[[n.search(/\b(sube|suben|subir|subio|suba|subiendo|al alza|hacia arriba)\b/),'alc'],[n.search(/\b(baja|bajan|bajar|bajo|baje|bajando|a la baja|hacia abajo)\b/),'baj']].filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]);
+  return v.length?v[0][1]:'';
+}
+function detect(txt){
+  const n=nrm(txt),tags=[],d=dirOf(n);
+  if(d)tags.push(d==='alc'?'Alcista':'Bajista');
+  for(const[tag,,re,neg]of KW){let pos=false,ng=false;re.lastIndex=0;let m;
+    while((m=re.exec(n))){if(neg&&NEG.test(n.slice(Math.max(0,m.index-30),m.index)))ng=true;else pos=true}
+    if(pos)tags.push(tag);else if(ng)tags.push('Sin '+(tag==='Barrido / liquidez'?'barrido':tag))}
+  return tags;
+}
+const sTags=s=>[...detect(s.txt).filter(x=>!(s.rm||[]).includes(x)),...(s.add||[]).filter(x=>!detect(s.txt).includes(x))];
+const sDir=s=>{const g=sTags(s);return g.includes('Alcista')?'alc':g.includes('Bajista')?'baj':''};
+const PROMPT=[['¿Qué está haciendo el precio aquí y qué esperas que haga?','Ej.: H3 rompió hacia abajo con BOS; espero que retroceda hasta el 50% antes de seguir bajando.'],
+  ['¿Dónde está la zona y por qué crees que va a funcionar?','Ej.: H1 y M45 dejaron un OB de demanda en el impulso, pero sin BOS; por eso necesito confirmación.'],
+  ['¿Qué viste que te hizo entrar?','Ej.: M5 entró a la zona, barrió el mínimo y luego hizo cambio de estructura alcista.']];
+const pIdx=(i,n)=>i===0?0:i===n-1?2:1;
+let S=[];
+const newStep=(tf='')=>({sid:uid().slice(-8),tf,txt:'',rm:[],add:[],i:false});
+/* resumen de todo el registro */
+function stepsInfo(st){
+  const tg=st.map(sTags),all=[...new Set(tg.flat())],dirs=st.map(sDir);
+  const ty=tg.some(g=>g.includes('Retroceso'))?'RET':tg[0]&&tg[0].includes('CHoCH')?'CHG':tg.some(g=>g.includes('Impulso'))?'CON':'';
+  const ds=dirs.filter(Boolean),al=ds.length>1?(ds.every(x=>x===ds[0])?'Alineadas':'No alineadas'):'';
+  /* la ubicación de la zona sale de los pasos de zona y entrada; en el paso 1 el 50% suele ser el objetivo */
+  const loc=[...new Set(tg.slice(tg.length>1?1:0).flat())].filter(x=>x==='Extremo'||x==='50%');
+  const kw=all.filter(x=>x!=='Alcista'&&x!=='Bajista'&&x!=='Retroceso'&&x!=='Impulso');
+  return{ty,al,loc,kw,dirs,tg};
+}
+const ARR={alc:' ↑',baj:' ↓'};
+function stpSum(){
+  const st=S.filter(s=>s.tf||s.txt.trim());if(!st.length){$('stp-sum').innerHTML=lq('Escribe tu primer paso y aquí verás el resumen de tu análisis.');return}
+  const I=stepsInfo(st),chip=(x,c)=>`<span class="kw sm${c?' '+c:''}">${esc(x)}</span>`;
+  $('stp-sum').innerHTML=`<span class="ch">${st.map((s,i)=>(s.tf||'?')+(ARR[I.dirs[i]]||'')).join(' → ')}</span>`+
+    `<div class="kws">${I.ty?chip(TYN[I.ty],'t'):''}${I.al?chip(I.al==='Alineadas'?'Temporalidades alineadas':'Temporalidades no alineadas',I.al==='Alineadas'?'ok':'no'):''}${I.loc.map(x=>chip('Zona en '+(x==='50%'?'el 50%':'el extremo'),'t')).join('')}${I.kw.filter(x=>x!=='Extremo'&&x!=='50%').map(x=>chip(x)).join('')}</div>`;
+}
+function tfRowH(s,open){const used=tfUsed();const xs=TFA.filter(x=>open||used.has(x)||x===s.tf);
+  return xs.map(x=>`<button type="button" class="chip tf" data-tf="${x}" aria-pressed="${s.tf===x}" title="${tfName(x)}">${x}</button>`).join('')+`<button type="button" class="chip more" data-more="1">${open?'Menos':'Todas ▾'}</button>`}
+function kwH(s){const auto=detect(s.txt).filter(x=>!(s.rm||[]).includes(x));
+  return auto.map(x=>`<button type="button" class="kw" data-kr="${esc(x)}" title="Quitar">${esc(x)} ×</button>`).join('')+(s.add||[]).map(x=>`<button type="button" class="kw man" data-ka="${esc(x)}" title="Quitar">${esc(x)} ×</button>`).join('')+
+    `<button type="button" class="kw plus" data-kplus="1">+ etiqueta</button>`}
+function stepH(s,i,n){const[q,ph]=PROMPT[pIdx(i,n)];
+  return`<div class="stp" data-sid="${s.sid}"><div class="row between"><b class="stp-n">Paso ${i+1}</b><button type="button" class="linkb stp-x">Quitar</button></div>
+    <div class="tfrow">${tfRowH(s,false)}</div>
+    <label class="stp-q">${q}<textarea class="stp-t" placeholder="${esc(ph)}">${esc(s.txt)}</textarea></label>
+    <div class="kws">${kwH(s)}</div>
+    ${shotH('st-'+s.sid,'Captura del paso')}</div>`}
+const sOf=el=>S.find(s=>s.sid===el.closest('.stp').dataset.sid);
+function renumber(){const n=S.length;[...$('steps').children].forEach((el,i)=>{el.querySelector('.stp-n').textContent='Paso '+(i+1);const[q,ph]=PROMPT[pIdx(i,n)];el.querySelector('.stp-q').firstChild.textContent=q;el.querySelector('.stp-t').placeholder=ph});stpSum()}
+function buildSteps(t){
+  S=t&&Array.isArray(t.steps)&&t.steps.length?JSON.parse(JSON.stringify(t.steps)):[newStep()];
+  $('steps').innerHTML=S.map((s,i)=>stepH(s,i,S.length)).join('');
+  if(t)S.forEach(s=>{if(s.i){const k='st-'+s.sid;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
+  $('kw-list').innerHTML=[...new Set([...KW.map(k=>k[0]),'Alcista','Bajista','Sin BOS','Sin CHoCH','Sin barrido',...D.zones,...D.trigs])].map(x=>`<option value="${esc(x)}">`).join('');
+  paintStpSu();stpSum();
+}
+function paintStpSu(){$('stp-su').innerHTML=D.setups.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${L.su===x}">${esc(x)}</button>`).join('')}
+$('stp-su').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;L.su=L.su===b.dataset.v?'':b.dataset.v;paintStpSu()});
+$('stp-add').addEventListener('click',()=>{const last=S[S.length-1];const s=newStep();S.push(s);$('steps').insertAdjacentHTML('beforeend',stepH(s,S.length-1,S.length));renumber();
+  const el=$('steps').lastElementChild;el.scrollIntoView({block:'center',behavior:'smooth'});play('tap')});
+$('steps').addEventListener('input',e=>{if(!e.target.matches('.stp-t'))return;const s=sOf(e.target);s.txt=e.target.value;e.target.closest('.stp').querySelector(':scope>.kws').innerHTML=kwH(s);stpSum()});
+$('steps').addEventListener('keydown',e=>{if(e.target.matches('.kw-in')&&e.key==='Enter'){e.preventDefault();const s=sOf(e.target),v=e.target.value.trim();if(v&&!sTags(s).includes(v)){s.rm=(s.rm||[]).filter(x=>x!==v);if(!detect(s.txt).includes(v))s.add=[...(s.add||[]),v]}
+  e.target.closest('.stp').querySelector(':scope>.kws').innerHTML=kwH(s);stpSum()}});
+$('steps').addEventListener('click',e=>{
+  const st=e.target.closest('.stp');if(!st)return;const s=sOf(st),kb=st.querySelector(':scope>.kws');
+  const tf=e.target.closest('.tfrow .chip.tf');if(tf){s.tf=s.tf===tf.dataset.tf?'':tf.dataset.tf;st.querySelector('.tfrow').innerHTML=tfRowH(s,st.dataset.open==='1');stpSum();return}
+  if(e.target.closest('.tfrow [data-more]')){st.dataset.open=st.dataset.open==='1'?'':'1';st.querySelector('.tfrow').innerHTML=tfRowH(s,st.dataset.open==='1');return}
+  const kr=e.target.closest('[data-kr]');if(kr){s.rm=[...(s.rm||[]),kr.dataset.kr];kb.innerHTML=kwH(s);stpSum();return}
+  const ka=e.target.closest('[data-ka]');if(ka){s.add=(s.add||[]).filter(x=>x!==ka.dataset.ka);kb.innerHTML=kwH(s);stpSum();return}
+  if(e.target.closest('[data-kplus]')){const p=e.target.closest('[data-kplus]');p.outerHTML='<input class="kw-in" placeholder="Etiqueta y Enter" list="kw-list">';kb.querySelector('.kw-in').focus();return}
+  if(e.target.closest('.stp-x')){const i=S.indexOf(s);if(S.length===1){toast('Necesitas al menos un paso');return}
+    S.splice(i,1);st.remove();renumber();toast(`Paso ${i+1} quitado`,()=>{S.splice(i,0,s);const ref=$('steps').children[i];const h=stepH(s,i,S.length);ref?ref.insertAdjacentHTML('beforebegin',h):$('steps').insertAdjacentHTML('beforeend',h);if(imgs['st-'+s.sid])showImg('st-'+s.sid,imgs['st-'+s.sid]);renumber()})}
+});
+$('stp-rep').addEventListener('click',()=>{
+  const last=D.trades.filter(t=>t.steps&&t.steps.length&&t!==editing).sort((a,b)=>b.t.localeCompare(a.t))[0];
+  if(!last){toast('Aún no tienes un registro con pasos para repetir');return}
+  S=last.steps.map(x=>newStep(x.tf));$('steps').innerHTML=S.map((s,i)=>stepH(s,i,S.length)).join('');L.su=last.lec&&last.lec.su||L.su;paintStpSu();stpSum();
+  toast(`Mismas temporalidades que el ${fdate(last.t)}: ${last.steps.map(x=>x.tf||'?').join(' → ')}`);play('tap');
+});
+/* roles por temporalidad a partir del orden de los pasos: el primero da dirección, los del medio zona y el último el gatillo */
+function deriveSteps(o,st){
+  o=JSON.parse(JSON.stringify(o||{}));const xs=st.filter(s=>s.tf),n=xs.length;
+  xs.forEach((s,i)=>{const g=sTags(s),role=i===0?'dir':i===n-1?'gat':'zon';
+    const d=o[s.tf]||(o[s.tf]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];if(!d.r.includes(role))d.r.push(role);
+    const dr=sDir(s);if(dr&&!d.b)d.b=dr;
+    if(!d.e)d.e=g.includes('CHoCH')?'CHoCH':g.includes('BOS')?'BOS':'';
+    const zs=g.filter(x=>['OB','FVG / IMB','Order flow','Oferta','Demanda'].includes(x));if(zs.length&&!(d.z||[]).length)d.z=zs;
+    if(role==='gat'){const gs=g.filter(x=>['OB','FVG / IMB','Order flow','Tridente vectorial'].includes(x));if(gs.length&&!(d.g||[]).length)d.g=gs}
+    if(role!=='dir'&&!d.u)d.u=g.includes('Extremo')?'EXT':g.includes('50%')?'EQ':'';
+    if(!d.n&&s.txt)d.n=s.txt.trim();
+  });
+  return o;
+}
+
 /* celebración */
 let ovT;
 function celebrate(t,wasEdit,before){
@@ -1603,8 +1747,15 @@ $('form').addEventListener('submit',async e=>{
     else if(imgs[k]===''){imgDel(t.id+'-'+k);tfs[x].i=false}
   }
   /* tfm = lo que escribiste en la bitácora; tfs = bitácora + roles de tu lectura */
-  if(hasLec){t.lec=lec;t.tfm=tfs;t.tfs=deriveTfs(tfs,lec)}else{delete t.lec;delete t.tfm}
-  t.rtf=ty==='RET'?lec.lt:'';
+  if(hasLec){t.lec=lec;t.tfm=tfs;t.tfs=deriveTfs(tfs,lec)}else{delete t.lec;t.tfm=tfs}
+  /* pasos del análisis: se guardan con sus palabras clave y alimentan los roles de cada temporalidad */
+  const keep=S.filter(s=>s.tf||s.txt.trim()||imgs['st-'+s.sid]||(s.i&&imgs['st-'+s.sid]!==''));
+  const oldSt=Array.isArray(t.steps)?t.steps:[];
+  for(const s of keep){const k='st-'+s.sid;s.txt=s.txt.trim();if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);s.i=true}else if(imgs[k]===''){imgDel(t.id+'-'+k);s.i=false}}
+  oldSt.filter(o=>o.i&&!keep.some(s=>s.sid===o.sid)).forEach(o=>imgDel(t.id+'-st-'+o.sid));
+  if(keep.length){const I=stepsInfo(keep);t.steps=keep.map(s=>({...s,tg:sTags(s)}));t.kw=I.kw;t.al=I.al;t.loc=I.loc;if(I.ty)t.ty=I.ty;t.tfs=deriveSteps(t.tfs,keep)}
+  else{delete t.steps;delete t.kw;delete t.al;delete t.loc}
+  t.rtf=t.ty==='RET'?(lec.lt||(keep.find(s=>s.tf)||{}).tf||''):'';
   if(!D.trades.includes(t))D.trades.push(t);
   save();const wasEdit=!!editing;fillForm(null);
   location.hash=t.st==='C'?'estadisticas':'operaciones';renderAll();
@@ -1657,8 +1808,8 @@ $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Lectura','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',lecTxt(t),tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
