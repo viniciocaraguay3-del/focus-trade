@@ -282,6 +282,13 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .kw.no{background:var(--rose);color:var(--loss);border-color:transparent}
 .kw-in{display:inline-block;width:12em;min-height:32px;margin:0;padding:4px 10px;border-radius:999px;font-size:14px}
 .stp .shot{margin-top:12px}
+.simh{margin:0;line-height:1.55}
+.simw{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--rose);color:var(--loss);font-size:14px}
+.simr{border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--card2)}
+.simr>summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;font-size:14px}
+.simr>summary::-webkit-details-marker{display:none}
+.simr>.kws,.simr>.simp{margin:0 14px 10px}
+.simp{font-size:14px;line-height:1.5}
 details.mored{padding:0;overflow:hidden}
 details.mored>summary{cursor:pointer;list-style:none;padding:18px 20px;font:700 17px Sora,sans-serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 details.mored>summary::-webkit-details-marker{display:none}
@@ -486,6 +493,8 @@ details.mored>.grid2 .card{box-shadow:none}
     <p class="sub" style="margin-top:18px">Setup <span class="opt">(opcional)</span></p>
     <div class="chips" id="stp-su" style="margin-top:12px"></div>
     <datalist id="kw-list"></datalist>
+    <p class="sub" style="margin-top:18px">Registros parecidos en tu journal</p>
+    <div id="sim" style="margin-top:12px" aria-live="polite"></div>
   </div>
 
   <div class="card" id="c-lec" hidden>
@@ -1628,6 +1637,7 @@ function stepsInfo(st){
 }
 const ARR={alc:' ↑',baj:' ↓'};
 function stpSum(){
+  paintSim();
   const st=S.filter(s=>s.tf||s.txt.trim());if(!st.length){$('stp-sum').innerHTML=lq('Escribe tu primer paso y aquí verás el resumen de tu análisis.');return}
   const I=stepsInfo(st),chip=(x,c)=>`<span class="kw sm${c?' '+c:''}">${esc(x)}</span>`;
   $('stp-sum').innerHTML=`<span class="ch">${st.map((s,i)=>(s.tf||'?')+(ARR[I.dirs[i]]||'')).join(' → ')}</span>`+
@@ -1654,7 +1664,8 @@ function buildSteps(t){
   paintStpSu();stpSum();
 }
 function paintStpSu(){$('stp-su').innerHTML=D.setups.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${L.su===x}">${esc(x)}</button>`).join('')}
-$('stp-su').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;L.su=L.su===b.dataset.v?'':b.dataset.v;paintStpSu()});
+$('stp-su').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;L.su=L.su===b.dataset.v?'':b.dataset.v;paintStpSu();paintSim()});
+$('f-a').addEventListener('input',()=>paintSim());
 $('stp-add').addEventListener('click',()=>{const last=S[S.length-1];const s=newStep();S.push(s);$('steps').insertAdjacentHTML('beforeend',stepH(s,S.length-1,S.length));renumber();
   const el=$('steps').lastElementChild;el.scrollIntoView({block:'center',behavior:'smooth'});play('tap')});
 $('steps').addEventListener('input',e=>{if(!e.target.matches('.stp-t'))return;const s=sOf(e.target);s.txt=e.target.value;e.target.closest('.stp').querySelector(':scope>.kws').innerHTML=kwH(s);stpSum()});
@@ -1676,6 +1687,45 @@ $('stp-rep').addEventListener('click',()=>{
   S=last.steps.map(x=>newStep(x.tf));$('steps').innerHTML=S.map((s,i)=>stepH(s,i,S.length)).join('');L.su=last.lec&&last.lec.su||L.su;paintStpSu();stpSum();
   toast(`Mismas temporalidades que el ${fdate(last.t)}: ${last.steps.map(x=>x.tf||'?').join(' → ')}`);play('tap');
 });
+/* registros parecidos: compara lo que estás escribiendo con tu historial (sin IA, solo con tus propias palabras clave) */
+const SW={ty:3,su:3,al:2,loc:2,r:2,kw:1,a:1};
+function featOf(t,st,su,asset){
+  const f=new Map(),put=(k,w)=>f.set(k,w);
+  let tg,ty,al,loc,xs;
+  if(st){const I=stepsInfo(st);tg=I.kw;ty=I.ty;al=I.al;loc=I.loc;xs=st.filter(s=>s.tf)}
+  else{tg=t.kw||[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x].z)||[]))];ty=t.ty;al=t.al;loc=t.loc||[];xs=null}
+  tg.filter(x=>x!=='Extremo'&&x!=='50%').forEach(x=>put('k:'+x,SW.kw));
+  if(ty)put('ty:'+ty,SW.ty);if(al)put('al:'+al,SW.al);loc.forEach(x=>put('l:'+x,SW.loc));
+  if(su)put('su:'+su,SW.su);if(asset)put('a:'+asset,SW.a);
+  if(xs){const n=xs.length;xs.forEach((s,i)=>put('r:'+(i===0?'dir':i===n-1?'gat':'zon')+':'+s.tf,SW.r))}
+  else roleTfs(t).forEach(x=>t.tfs[x].r.forEach(r=>put('r:'+r+':'+x,SW.r)));
+  return f;
+}
+function simScore(a,b){let i=0,u=0;const ks=new Set([...a.keys(),...b.keys()]);ks.forEach(k=>{const w=Math.max(a.get(k)||0,b.get(k)||0);u+=w;if(a.has(k)&&b.has(k))i+=w});return u?i/u:0}
+const kLabel=k=>{const[p,...r]=k.split(':'),v=r.join(':');return p==='ty'?TYN[v]:p==='al'?'Temporalidades '+v.toLowerCase():p==='l'?(v==='50%'?'Zona en el 50%':'Zona en el extremo'):p==='su'?v:p==='a'?v:p==='r'?r[1]+' '+RLN[r[0]].toLowerCase():v};
+let simT;
+function paintSim(){clearTimeout(simT);simT=setTimeout(()=>{
+  const box=$('sim'),st=S.filter(s=>s.tf||s.txt.trim());
+  if(!st.length){box.innerHTML='';return}
+  const me=featOf(null,st,L.su,$('f-a').value.trim().toUpperCase());
+  if(me.size<3){box.innerHTML=`<p class="hint">Sigue escribiendo: con un poco más de tu análisis busco registros parecidos en tu journal.</p>`;return}
+  const rows=D.trades.filter(t=>t!==editing).map(t=>{const f=featOf(t,t.steps||null,t.lec&&t.lec.su,t.a);return{t,s:simScore(me,f),common:[...me.keys()].filter(k=>f.has(k))}}).filter(r=>r.s>=.3).sort((a,b)=>b.s-a.s);
+  if(!rows.length){box.innerHTML=`<p class="hint">Aún no hay registros parecidos en tu journal. Cuando registres más, aquí verás cómo te fue en situaciones como esta.</p>`;return}
+  const cl=rows.filter(r=>stOf(r.t)==='C'),w=cl.filter(r=>r.t.res>0),l=cl.filter(r=>r.t.res<0),rs=cl.map(r=>R(r.t)).filter(x=>x!==null);
+  const avgR=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null,tot=cl.reduce((a,r)=>a+r.t.res,0);
+  let head=cl.length?`En <b>${cl.length}</b> ${cl.length===1?'operación cerrada parecida':'operaciones cerradas parecidas'} ganaste <b>${w.length}</b> (${Math.round(w.length/cl.length*100)}%)${avgR!==null?`, R promedio <b class="${avgR<0?'neg':'pos'}">${(avgR>0?'+':'')+avgR.toFixed(2)}R</b>`:''}, total <b class="${tot<0?'neg':tot>0?'pos':''}">${money(tot)}</b>.`:'Hay registros parecidos, pero ninguno cerrado todavía.';
+  if(cl.length&&cl.length<10)head+=`<br><span class="opt">Son pocos todavía: tómalo como referencia, no como regla.</span>`;
+  /* qué se repite en las perdidas y no en las ganadas */
+  let warn='';
+  if(l.length>=2){const fq=(rr,k)=>rr.filter(r=>featOf(r.t,r.t.steps||null,r.t.lec&&r.t.lec.su,r.t.a).has(k)).length/rr.length;
+    const ks=[...new Set(l.flatMap(r=>[...featOf(r.t,r.t.steps||null,r.t.lec&&r.t.lec.su,r.t.a).keys()]))].filter(k=>!k.startsWith('a:')&&fq(l,k)>=.6&&(!w.length||fq(w,k)<=.3));
+    if(ks.length)warn=`<p class="simw">En tus pérdidas parecidas se repite: <b>${ks.slice(0,4).map(kLabel).map(esc).join(' · ')}</b></p>`}
+  box.innerHTML=`<p class="simh">${head}</p>${warn}`+rows.slice(0,5).map(r=>{const t=r.t,c=stOf(t)==='C',rr=R(t);
+    const ch=t.steps?t.steps.map(s=>s.tf||'?').join(' → '):roleTfs(t).join(' → ');
+    return`<details class="simr"><summary><span><b>${esc(t.a)}</b> · ${fdate(t.t).slice(0,10)}${ch?' · '+esc(ch):''}</span><span class="${c?(t.res>0?'pos':t.res<0?'neg':''):'opt'}">${c?money(t.res)+(rr!==null?' · '+(rr>0?'+':'')+rr.toFixed(1)+'R':''):STS[stOf(t)]}</span><span class="opt">${Math.round(r.s*100)}% parecido</span></summary>
+      <div class="kws">${r.common.slice(0,8).map(k=>`<span class="kw sm">${esc(kLabel(k))}</span>`).join('')}</div>
+      ${t.steps?t.steps.map(s=>`<p class="simp"><b>${esc(s.tf||'?')}:</b> ${esc(s.txt)}</p>`).join(''):''}${t.nota?`<p class="simp"><b>Lo que te enseñó:</b> ${esc(t.nota)}</p>`:''}</details>`}).join('');
+},250)}
 /* roles por temporalidad a partir del orden de los pasos: el primero da dirección, los del medio zona y el último el gatillo */
 function deriveSteps(o,st){
   o=JSON.parse(JSON.stringify(o||{}));const xs=st.filter(s=>s.tf),n=xs.length;
