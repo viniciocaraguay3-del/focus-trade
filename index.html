@@ -1608,7 +1608,8 @@ const KW=[
   ['Oferta','con',/\boferta\b/g],
   ['Demanda','con',/\bdemanda\b/g],
   ['Extremo','loc',/\b(extremo|origen|base del impulso)\b/g],
-  ['50%','loc',/(\b50 ?%|\b50 por ciento\b|\bequilibrio\b|\bmitad\b)/g]
+  ['Open / 50% del OB','con',/(\bopen\b|\bapertura\b|\b50 ?%|\b50 por ciento\b|\bequilibrio\b|\bmitad\b)\s+(de la|de su|del?)\s+(ob|obs|order ?block|bloque|zona)\b/g],
+  ['50%','loc',/(\b50 ?%|\b50 por ciento\b|\bequilibrio\b|\bmitad\b)(?!\s+(de la|de su|del?)\s+(ob|obs|order ?block|bloque|zona)\b)/g]
 ];
 const NEG=/\b(no|sin|ni|nunca)\b(\s+\S+){0,2}\s*$/;
 function dirOf(n){
