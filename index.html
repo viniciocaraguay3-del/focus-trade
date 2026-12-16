@@ -94,8 +94,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;background:var(--field);flex-wrap:wrap}
 .seg button{border:0;background:transparent;min-height:40px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
-.seg.dir button[aria-pressed=true][data-v=C],.seg.out button[aria-pressed=true][data-v=W]{background:var(--win);color:light-dark(#fff,#03170e)}
-.seg.dir button[aria-pressed=true][data-v=V],.seg.out button[aria-pressed=true][data-v=L]{background:var(--loss);color:#fff}
+.seg.dir button[aria-pressed=true][data-v=C],.seg.out button[aria-pressed=true]:is([data-v=W],[data-v=TP]){background:var(--win);color:light-dark(#fff,#03170e)}
+.seg.dir button[aria-pressed=true][data-v=V],.seg.out button[aria-pressed=true]:is([data-v=L],[data-v=SL]){background:var(--loss);color:#fff}
+.tag.TP{background:var(--mint);color:var(--win)}.tag.SL{background:var(--rose);color:var(--loss)}.tag.BE,.tag.MAN{background:var(--field);color:var(--ink);border:1px solid var(--line)}
 label{display:block;font-size:14px;color:var(--mute);font-weight:600}
 input,select,textarea{display:block;width:100%;margin-top:6px;font:16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.7}
@@ -169,8 +170,8 @@ textarea{min-height:90px;resize:vertical}
 .tv small{font:600 13px Manrope,sans-serif}
 .ta{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .ta button{min-height:40px;padding:6px 14px}
-.rl{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-.rl input{margin:0}.rl button{flex:none}
+.rl{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.rl input{margin:0;flex:1 1 8em;min-width:8em}.rl button{flex:none}
 .empty{color:var(--mute);text-align:center;padding:22px}
 
 .welcome h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:6px}
@@ -380,6 +381,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
       <div class="card"><h2>Por sesión</h2><div id="m-ses"></div></div>
       <div class="card"><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
+      <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h2>Línea de tiempo</h2>
@@ -453,7 +455,8 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
     <datalist id="ents"></datalist>
     <div class="fg" id="res-box" style="margin-top:14px">
       <p class="w4 sub">Resultado</p>
-      <div class="w4"><label>¿Cómo terminó?</label><div class="seg out" id="f-out" style="margin-top:6px"><button type="button" data-v="W" aria-pressed="true">Ganancia</button><button type="button" data-v="L" aria-pressed="false">Pérdida</button><button type="button" data-v="B" aria-pressed="false">Sin ganar ni perder</button></div></div>
+      <div class="w4"><label>¿Cómo terminó?</label><div class="seg out" id="f-ex" style="margin-top:6px"><button type="button" data-v="TP" aria-pressed="true">Take Profit</button><button type="button" data-v="SL" aria-pressed="false">Stop Loss</button><button type="button" data-v="BE" aria-pressed="false">BE</button><button type="button" data-v="MAN" aria-pressed="false">Cierre manual</button></div></div>
+      <div class="w4" id="mo-wrap" hidden><label>El cierre manual fue con…</label><div class="seg out" id="f-mo" style="margin-top:6px"><button type="button" data-v="W" aria-pressed="true">Ganancia</button><button type="button" data-v="L" aria-pressed="false">Pérdida</button></div></div>
       <label class="w2">¿Cuánto arriesgaste? ($)<input id="f-risk" inputmode="decimal" placeholder="Ej.: 10"><span class="fh">Lo que ibas a perder si tocaba el stop.</span></label>
       <label class="w2" id="res-wrap"><span id="res-l">¿Cuánto ganaste? ($)</span><input id="f-res" inputmode="decimal" placeholder="Ej.: 20"><span class="fh" id="res-h">Lo que realmente ganaste al cerrar.</span></label>
       <div class="w4 rpreview" id="rprev"></div>
@@ -598,6 +601,9 @@ const ZONES=['OB','FVG','Liquidez','Premium','Descuento'];
 const ENTS=['Confirmación','Orden límite','Ruptura','Retesteo'];
 const FAV=['D','H4','M15','M5'];
 const stOf=t=>t.st||'C';
+const EXN={TP:'Take Profit',SL:'Stop Loss',BE:'BE',MAN:'Cierre manual'};
+/* registros viejos sin tipo de salida: pérdida → SL, cero → BE, ganancia → cierre manual (no sabemos si tocó el TP) */
+const exOf=t=>t.ex||(t.res<0?'SL':t.res===0?'BE':'MAN');
 const want=t=>t.dir==='C'?'alc':'baj';
 const PH={
   winOk:[
@@ -983,6 +989,7 @@ function renderMap(){
   $('m-ses').innerHTML=pbars(wrRows(group(ct,t=>t.ses)),'Marca la sesión en tus operaciones.');
   $('m-ent').innerHTML=pbars(wrRows(group(ct,t=>t.ent)),'Marca el tipo de entrada en tus operaciones.');
   $('m-zon').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x].z)||[]))])),'Marca zonas clave en tus temporalidades.');
+  $('m-ex').innerHTML=pbars(wrRows(group(ct,t=>t.ex?EXN[t.ex]:null)),'Marca cómo terminó (TP, SL, BE o manual) en tus operaciones.');
   /* línea de tiempo */
   const rs=all.slice().sort((a,b)=>b.t.localeCompare(a.t)).slice(0,60);
   const cols=TFS.filter(x=>rs.some(t=>t.tfs&&t.tfs[x]));
@@ -1023,7 +1030,7 @@ function renderList(){
   const ts=D.trades.slice().sort((a,b)=>b.t.localeCompare(a.t)).filter(t=>fOk(t)&&(!q||txt(t).includes(q)));
   $('ops-n').textContent=`(${D.trades.length})`;
   $('list').innerHTML=ts.length?ts.map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t),tl=tfLine(t);return`<div class="tr">
-    <div><b>${esc(t.a)}<span class="tag ${t.dir==='C'?'C':'V'}">${t.dir==='C'?'Compra':'Venta'}</span>${c?'':`<span class="tag st">${STS[stOf(t)]}</span>`}</b>
+    <div><b>${esc(t.a)}<span class="tag ${t.dir==='C'?'C':'V'}">${t.dir==='C'?'Compra':'Venta'}</span>${c?(t.ex?`<span class="tag ${t.ex}">${EXN[t.ex]}</span>`:''):`<span class="tag st">${STS[stOf(t)]}</span>`}</b>
     <small>${fdate(t.t)}${t.ses?' · '+esc(t.ses):''}${t.ent?' · '+esc(t.ent):''} · reglas ${t.chk.length}/${t.rn}${p&&!p.bad?` · plan 1:${p.rr.toFixed(p.rr<10?2:1)}`:''}${imgKeys(t).length?' · con captura':''}</small>${tl?`<small class="tfl">${tl}</small>`:''}${t.nota?`<small>${esc(t.nota)}</small>`:''}</div>
     <div class="tv ${c?(t.res<0?'neg':t.res>0?'pos':''):''}">${c?money(t.res):'—'}<small>${c&&r!==null?' '+(r>0?'+':'')+r.toFixed(2)+'R':''}</small></div>
     <div class="ta"><button type="button" data-ed="${esc(t.id)}">Ver / editar</button><button type="button" class="del" data-del="${esc(t.id)}">Borrar</button></div></div>`}).join('')
@@ -1116,7 +1123,9 @@ function buildTf(t){
     return`<div class="tfp" data-tf="${x}" hidden><h3>${x} <small>${tfName(x)}</small></h3><div class="fg">
       <div class="w2"><label>Sesgo</label><div class="seg bias" data-f="b" style="margin-top:6px">${Object.keys(BIAS).map(b=>`<button type="button" data-v="${b}" aria-pressed="${d.b===b}">${ARW[b]} ${BIAS[b]}</button>`).join('')}</div></div>
       <div class="w2"><label>Estructura</label><div class="seg" data-f="e" style="margin-top:6px">${STRU.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${d.e===v}">${l}</button>`).join('')}</div></div>
-      <div class="w4"><label>Zona clave</label><div class="chips" data-f="z" style="margin-top:6px">${z.length?z.map(v=>`<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${(d.z||[]).includes(v)}">${esc(v)}</button>`).join(''):'<span class="hint" style="margin:0">Agrega zonas en “Mis reglas”.</span>'}</div></div>
+      <div class="w4"><div class="row between"><label>Zona clave</label><button type="button" class="linkb zed" aria-pressed="false">Editar zonas</button></div><div class="chips" data-f="z" style="margin-top:6px">${zoneChips(d.z||[],false)}</div>
+        <div class="rl zr" style="margin:10px 0 0"><input class="zin" placeholder="Agregar zona, ej.: Breaker" aria-label="Nueva zona clave"><button type="button" class="zadd">Agregar</button></div>
+        <p class="hint zh" hidden>Toca la × para quitar una zona de la lista. Tus registros anteriores no cambian.</p></div>
       <div class="w2">${shotH('tf-'+x,'Captura de '+x)}</div>
       <label class="w2">Nota<textarea data-f="n" placeholder="Lo que ves en ${x}.">${esc(d.n||'')}</textarea></label>
     </div></div>`}).join('');
@@ -1124,7 +1133,40 @@ function buildTf(t){
   if(t)TFS.forEach(x=>{if(t.tfs&&t.tfs[x]&&t.tfs[x].i){const k='tf-'+x;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
 }
 $('tf-sel').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;const x=b.dataset.tf;tfSel.has(x)?tfSel.delete(x):tfSel.add(x);renderTfSel()});
+/* zonas clave: elegir, agregar y quitar desde cada temporalidad */
+function zoneChips(sel,edit){
+  const all=[...new Set([...D.zones,...sel])];
+  if(!all.length)return'<span class="hint" style="margin:0">Aún no hay zonas. Agrega la primera abajo.</span>';
+  return all.map(v=>edit?(D.zones.includes(v)?`<button type="button" class="chip rm" data-zr="${esc(v)}" aria-label="Quitar ${esc(v)}">${esc(v)}</button>`:'')
+    :`<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${esc(v)}</button>`).join('');
+}
+const zSel=p=>{const s=JSON.parse(p.dataset.zs||'null');return s||[...p.querySelectorAll('[data-f=z] [aria-pressed=true]')].map(c=>c.dataset.v)};
+function paintZones(){
+  $('tf-box').querySelectorAll('.tfp').forEach(p=>{
+    const ed=p.dataset.ze==='1',sel=zSel(p);
+    p.querySelector('[data-f=z]').innerHTML=zoneChips(sel,ed);
+    if(ed)p.dataset.zs=JSON.stringify(sel);else delete p.dataset.zs;
+    const b=p.querySelector('.zed');b.setAttribute('aria-pressed',ed);b.textContent=ed?'Listo':'Editar zonas';
+    p.querySelector('.zh').hidden=!ed;
+  });
+  paintZon();
+}
+function addZone(p){
+  const inp=p.querySelector('.zin'),v=inp.value.trim();if(!v)return;
+  const found=D.zones.find(x=>x.toLowerCase()===v.toLowerCase()),name=found||v;
+  if(!found){D.zones.push(v);save()}
+  const sel=zSel(p);if(!sel.includes(name))sel.push(name);
+  p.dataset.ze='';p.dataset.zs=JSON.stringify(sel);inp.value='';
+  paintZones();toast(found?`“${name}” ya estaba en tu lista; quedó marcada`:`Zona “${name}” agregada`);
+}
+$('tf-box').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.zin')){e.preventDefault();addZone(e.target.closest('.tfp'))}});
 $('tf-box').addEventListener('click',e=>{
+  const p=e.target.closest('.tfp');if(!p)return;
+  if(e.target.closest('.zadd')){addZone(p);return}
+  if(e.target.closest('.zed')){const s=zSel(p);p.dataset.ze=p.dataset.ze==='1'?'':'1';p.dataset.zs=JSON.stringify(s);paintZones();return}
+  const r=e.target.closest('[data-zr]');
+  if(r){const v=r.dataset.zr,i=D.zones.indexOf(v);if(i<0)return;D.zones.splice(i,1);save();paintZones();
+    toast(`“${v}” quitada de la lista`,()=>{D.zones.splice(Math.min(i,D.zones.length),0,v);save();paintZones()});return}
   const b=e.target.closest('button[data-v]');if(!b)return;
   const g=b.parentElement;
   if(g.dataset.f==='z'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');return}
@@ -1136,7 +1178,7 @@ function readTf(old){
   for(const x of TFS){
     if(!tfSel.has(x))continue;
     const p=$('tf-box').querySelector(`.tfp[data-tf="${x}"]`);
-    o[x]={b:segVal(p.querySelector('[data-f=b]')),e:segVal(p.querySelector('[data-f=e]')),z:[...p.querySelectorAll('[data-f=z] [aria-pressed=true]')].map(c=>c.dataset.v),n:p.querySelector('[data-f=n]').value.trim(),i:!!(old&&old[x]&&old[x].i)};
+    o[x]={b:segVal(p.querySelector('[data-f=b]')),e:segVal(p.querySelector('[data-f=e]')),z:zSel(p),n:p.querySelector('[data-f=n]').value.trim(),i:!!(old&&old[x]&&old[x].i)};
   }
   return o;
 }
@@ -1175,7 +1217,7 @@ function fillForm(t){
   st=t?stOf(t):'A';
   ses=t&&t.ses||'';setSeg($('f-ses'),ses);
   mv=t&&t.mv||'';setSeg($('f-mv'),mv);
-  out=t&&stOf(t)==='C'?(t.res>0?'W':t.res<0?'L':'B'):'W';setSeg($('f-out'),out);
+  ex=t&&stOf(t)==='C'?exOf(t):'TP';mo=t&&t.res<0?'L':'W';exOut();
   FIELDS.forEach(f=>$('f-'+f).value=t?t[f]??'':'');
   $('f-res').value=t&&t.res?Math.abs(t.res):'';resAuto=false;
   emo=t?t.emo||'':'';errs=t?(t.errs||[]).slice():[];renderChips();
@@ -1187,7 +1229,10 @@ function fillForm(t){
   stUI();rprev();
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
-$('f-out').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){out=b.dataset.v;setSeg($('f-out'),out);rprev()}});
+let ex='TP',mo='W';
+const exOut=()=>{out=ex==='TP'?'W':ex==='SL'?'L':ex==='BE'?'B':mo;$('mo-wrap').hidden=ex!=='MAN';setSeg($('f-ex'),ex);setSeg($('f-mo'),mo)};
+$('f-ex').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){ex=b.dataset.v;exOut();rprev()}});
+$('f-mo').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){mo=b.dataset.v;exOut();rprev()}});
 $('f-st').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){st=b.dataset.v;stUI()}});
 $('f-ses').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){ses=ses===b.dataset.v?'':b.dataset.v;setSeg($('f-ses'),ses)}});
 $('f-mv').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){mv=mv===b.dataset.v?'':b.dataset.v;setSeg($('f-mv'),mv)}});
@@ -1231,7 +1276,7 @@ $('form').addEventListener('submit',async e=>{
   const t=editing&&D.trades.includes(editing)?editing:{id:uid()};
   const oldTfs=t.tfs||{},tfs=readTf(oldTfs);
   const v={};FIELDS.forEach(f=>v[f]=$('f-'+f).value.trim());
-  Object.assign(t,v,{t:$('f-t').value,a,dir,st,ses,mv,tfs,
+  Object.assign(t,v,{t:$('f-t').value,a,dir,st,ses,mv,tfs,ex:st==='C'?ex:'',
     res:st!=='C'?0:out==='L'?-amt:out==='B'?0:amt,chk:[...$('f-chk').querySelectorAll('input:checked')].map(i=>i.value),rn:D.rules.length,emo,errs:errs.slice()});
   for(const k of ['a','b']){
     if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);t['i'+k]=true}
@@ -1268,10 +1313,11 @@ function renderFav(){
 $('fav-sel').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;const x=b.dataset.fv;D.favTf=D.favTf.includes(x)?D.favTf.filter(y=>y!==x):[...D.favTf,x];save();renderFav();if(!editing)renderTfSel()});
 function listEd(key,box,inp,btn){
   const paint=()=>{$(box).innerHTML=D[key].length?D[key].map((v,i)=>`<button type="button" class="chip rm" data-i="${i}" aria-label="Quitar ${esc(v)}">${esc(v)}</button>`).join(''):'<p class="empty" style="padding:8px">La lista está vacía.</p>'};
-  const add=()=>{const v=$(inp).value.trim();if(!v)return;if(!D[key].some(x=>x.toLowerCase()===v.toLowerCase()))D[key].push(v);$(inp).value='';save();paint();renderOpts()};
+  const sync=()=>{paint();renderOpts();if(key==='zones')paintZones()};
+  const add=()=>{const v=$(inp).value.trim();if(!v)return;if(!D[key].some(x=>x.toLowerCase()===v.toLowerCase()))D[key].push(v);$(inp).value='';save();sync()};
   $(btn).addEventListener('click',add);
   $(inp).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
-  $(box).addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,v=D[key][i];D[key].splice(i,1);save();paint();renderOpts();toast(`“${v}” quitado`,()=>{D[key].splice(i,0,v);save();paint();renderOpts()})});
+  $(box).addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,v=D[key][i];D[key].splice(i,1);save();sync();toast(`“${v}” quitado`,()=>{D[key].splice(i,0,v);save();sync()})});
   return paint;
 }
 const paintZon=listEd('zones','zon-l','zon-new','zon-add'),paintEnt=listEd('entries','ent-l','ent-new','ent-add');
@@ -1293,8 +1339,8 @@ $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',tfTxt(t),t.pa,t.pb,t.inv,t.pips,t.ent,t.lot,t.en,t.sl,t.tp,t.risk,c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',tfTxt(t),t.pa,t.pb,t.inv,t.pips,t.ent,t.lot,t.en,t.sl,t.tp,t.risk,c&&t.ex?EXN[t.ex]:'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
