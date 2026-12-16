@@ -120,7 +120,13 @@ textarea{min-height:90px;resize:vertical}
 .shots:has(.shot[hidden]){grid-template-columns:minmax(0,1fr)}
 @media(max-width:520px){.shots{grid-template-columns:minmax(0,1fr)}}
 .shot{border:1px dashed var(--edge);border-radius:14px;padding:12px;background:var(--field)}
-.shot img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;display:block;margin-top:10px;background:#000}
+.shot img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;display:block;margin-top:10px;background:#000;cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9999;background:#000;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+#lb.on{display:block}
+#lb img{display:block;max-width:100vw;max-height:100vh;width:auto;height:auto;margin:auto;position:absolute;inset:0;cursor:zoom-in}
+#lb.z img{max-width:none;max-height:none;position:static;margin:0;cursor:zoom-out}
+#lb .lbx{position:fixed;top:12px;right:12px;z-index:2;background:rgba(20,20,20,.85);color:#fff;border:1px solid #444;border-radius:12px;min-height:44px;padding:0 16px;font:700 15px Manrope,sans-serif}
+#lb .lbh{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2;color:#bbb;font:500 13px Manrope,sans-serif;background:rgba(20,20,20,.75);padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
 .shot .st{display:block;font:700 15px Sora,sans-serif;margin-bottom:10px}
 .shot.act{border-color:var(--em);border-style:solid}
 .shot.over{border-color:var(--em);background:var(--mint)}
@@ -1123,6 +1129,20 @@ const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 const shotH=(k,title)=>`<div class="shot" data-k="${k}"><b class="st">${esc(title)}</b><label class="drop"><input type="file" accept="image/*" class="vh">${UP}<span><b>Subir imagen</b><br>o arrastra / pega aquí (Ctrl+V)</span></label><img alt="${esc(title)}" hidden><div class="row sb"><button type="button" class="paste">Pegar captura</button><button type="button" class="del xi" hidden>Quitar</button></div></div>`;
 $('shots-ab').innerHTML=shotH('a','Antes de entrar')+shotH('b','Después de cerrar');
 const shotEl=k=>document.querySelector(`.shot[data-k="${k}"]`);
+/* visor a pantalla completa: toca la imagen para ampliarla, otra vez para verla a tamaño real */
+document.body.insertAdjacentHTML('beforeend','<div id="lb" role="dialog" aria-label="Captura a pantalla completa"><button type="button" class="lbx">✕ Cerrar</button><img alt=""><span class="lbh">Toca la imagen para verla a tamaño real</span></div>');
+const lb=document.getElementById('lb'),lbImg=lb.querySelector('img');
+const lbClose=()=>{lb.classList.remove('on','z');lbImg.removeAttribute('src');document.body.style.overflow=''};
+document.addEventListener('click',e=>{const im=e.target.closest('.shot img');if(!im||!im.src)return;e.preventDefault();lbImg.src=im.src;lb.classList.remove('z');lb.classList.add('on');lb.scrollTo(0,0);document.body.style.overflow='hidden'});
+lb.addEventListener('click',e=>{
+  if(e.target.closest('.lbx')){lbClose();return}
+  if(e.target===lbImg){const r=lbImg.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;lb.classList.toggle('z');
+    if(lb.classList.contains('z'))lb.scrollTo(fx*lbImg.scrollWidth-innerWidth/2,fy*lbImg.scrollHeight-innerHeight/2);
+    lb.querySelector('.lbh').textContent=lb.classList.contains('z')?'Desliza para moverte · toca para ajustar a la pantalla':'Toca la imagen para verla a tamaño real';return}
+  if(!lb.classList.contains('z'))lbClose();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contains('on'))lbClose()});
+addEventListener('popstate',()=>{if(lb.classList.contains('on'))lbClose()});
 function showImg(k,src){const s=shotEl(k);if(!s)return;const p=s.querySelector('img');p.hidden=!src;if(src)p.src=src;else p.removeAttribute('src');s.querySelector('.xi').hidden=!src;
   s.classList.toggle('has',!!src);s.querySelector('.drop b').textContent=src?'Cambiar imagen':'Subir imagen'}
 let actK=null;
