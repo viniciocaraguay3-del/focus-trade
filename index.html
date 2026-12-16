@@ -609,9 +609,9 @@ const ERRS=['Entré tarde','Moví el stop','Cerré antes de tiempo','Sin plan','
 const ASSETS=['XAUUSD','EURUSD','GBPUSD','USDJPY','NAS100','US30','BTCUSD'];
 const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 /* temporalidades: orden top-down (de mayor a menor) */
-const TFS=['12M','6M','3M','1M','W','D','H12','H8','H6','H4','H2','H1','M30','M15','M10','M5','M3','M2','M1'];
-const TFG=[['Minutos',['M1','M2','M3','M5','M10','M15','M30']],['Horas',['H1','H2','H4','H6','H8','H12']],['Días y semanas',['D','W']],['Meses',['1M','3M','6M','12M']]];
-const tfName=x=>x==='D'?'Diario':x==='W'?'Semanal':x==='1M'?'Mensual':x.endsWith('M')&&x[0]!=='M'?parseInt(x)+' meses':x[0]==='H'?(x==='H1'?'1 hora':x.slice(1)+' horas'):(x==='M1'?'1 minuto':x.slice(1)+' minutos');
+const TFS=['12M','6M','3M','1M','3W','2W','W','3D','2D','D','H12','H8','H6','H5','H4','H3','H2','H1','M45','M30','M20','M15','M10','M5','M3','M2','M1'];
+const TFG=[['Minutos',['M1','M2','M3','M5','M10','M15','M20','M30','M45']],['Horas',['H1','H2','H3','H4','H5','H6','H8','H12']],['Días',['D','2D','3D']],['Semanas',['W','2W','3W']],['Meses',['1M','3M','6M','12M']]];
+const tfName=x=>x==='D'?'Diario':x==='W'?'Semanal':x==='1M'?'Mensual':/^\dD$/.test(x)?parseInt(x)+' días':/^\dW$/.test(x)?parseInt(x)+' semanas':x.endsWith('M')&&x[0]!=='M'?parseInt(x)+' meses':x[0]==='H'?(x==='H1'?'1 hora':x.slice(1)+' horas'):(x==='M1'?'1 minuto':x.slice(1)+' minutos');
 const BIAS={alc:'Alcista',baj:'Bajista',rng:'Rango'},ARW={alc:'▲',baj:'▼',rng:'◆'};
 const STRU=[['BOS','BOS'],['CHoCH','CHoCH'],['none','Sin cambio']];
 const STS={A:'En análisis',E:'Esperando entrada',D:'Entrada en desarrollo',C:'Operación cerrada',N:'No ejecutada'};
