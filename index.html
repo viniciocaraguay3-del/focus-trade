@@ -255,6 +255,25 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 @media(max-width:520px){.tfg>span{flex-basis:100%}}
 .chip.tf{min-height:38px;padding:6px 12px;font:700 14px Sora,sans-serif}
 .chip.tf.fav::after{content:"★";font-size:11px;margin-left:4px;opacity:.6}
+/* lectura guiada */
+.pq{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.pq h3{display:flex;align-items:center;gap:10px;margin:0;font:800 17px Sora,sans-serif}
+.pn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--em);color:#04150e;font:800 14px Sora,sans-serif;flex:none}
+.pqq{margin:4px 0 12px 38px;color:var(--mute);font-size:14px}
+.opt{font-weight:500;opacity:.7;font-size:13px}
+.tfrow,.pq .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tfrow .more{min-height:38px;padding:6px 12px;font-size:13px;background:transparent;border-style:dashed;color:var(--mute)}
+.lsum{background:var(--field);border:1px solid var(--line);border-left:4px solid var(--em);border-radius:14px;padding:14px 16px;line-height:1.55;font-size:15px}
+.lsum .ch{font:800 16px Sora,sans-serif;display:block;margin-bottom:4px}
+.lsum .q{color:var(--mute);opacity:.75}
+.lsum .st{display:inline-block;margin-top:6px;font-weight:700}
+details.mored{padding:0;overflow:hidden}
+details.mored>summary{cursor:pointer;list-style:none;padding:18px 20px;font:700 17px Sora,sans-serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+details.mored>summary::-webkit-details-marker{display:none}
+details.mored>summary::before{content:"▸";transition:transform .2s}
+details.mored[open]>summary::before{transform:rotate(90deg)}
+details.mored>.card,details.mored>.grid2{margin:0 12px 12px;box-shadow:none}
+details.mored>.grid2 .card{box-shadow:none}
 .tfp{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card2);margin-top:14px}
 .tfp h3{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font:800 20px Sora,sans-serif}
 .tfp h3 small{font:600 14px Manrope,sans-serif;color:var(--mute)}
@@ -391,6 +410,9 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
       <div class="card"><h2>Por tipo de entrada</h2><div id="m-ent"></div></div>
       <div class="card"><h2>Por zona clave</h2><div id="m-zon"></div></div>
       <div class="card"><h2>Por tipo de salida</h2><div id="m-ex"></div></div>
+      <div class="card"><h2>Por setup</h2><p class="hint" style="margin:-6px 0 10px">Tus setups con datos: acierto y R de cada uno.</p><div id="m-su"></div></div>
+      <div class="card"><h2>Origen de la zona</h2><p class="hint" style="margin:-6px 0 10px">¿Te funcionan las zonas que no vienen de un BOS?</p><div id="m-zo"></div></div>
+      <div class="card"><h2>Liquidez antes de confirmar</h2><div id="m-br"></div></div>
       <div class="card"><h2>Por tipo de operación</h2><p class="hint" style="margin:-6px 0 10px">¿Te paga más operar el retroceso o esperar el cambio de estructura?</p><div id="m-ty"></div></div>
       <div class="card"><h2>Por ubicación de la zona</h2><div id="m-ub"></div></div>
       <div class="card"><h2>Por tipo de orden</h2><div id="m-ot"></div></div>
@@ -439,25 +461,50 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
     <datalist id="assets"></datalist>
   </div>
 
-  <div class="card">
-    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora por temporalidad</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
-    <p class="hint" style="margin:0 0 12px">Marca las temporalidades que analizaste. Solo esas se abren. Las favoritas (★) vienen marcadas en cada registro nuevo.</p>
-    <div id="tf-sel"></div>
-    <p class="empty" id="tf-empty">Marca al menos una temporalidad para escribir tu análisis.</p>
-    <div id="tf-box"></div>
-  </div>
+  <div class="card" id="c-lec">
+    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Tu lectura</h2><button type="button" class="linkb" id="lec-rep">↺ Repetir último setup</button></div>
+    <p class="hint" style="margin:0 0 14px">Responde en el orden en que lees el gráfico. Toca solo lo que aplique; nada es obligatorio.</p>
+    <div class="lsum" id="lec-sum" aria-live="polite"></div>
 
-  <div class="card">
-    <h2>Plan</h2>
-    <div class="fg">
-      <div class="w4"><label>Tipo de operación</label><div class="seg" id="f-ty" style="margin-top:6px"><button type="button" data-v="CON" aria-pressed="false">Continuación</button><button type="button" data-v="RET" aria-pressed="false">Retroceso</button><button type="button" data-v="CHG" aria-pressed="false">Cambio de estructura</button></div></div>
-      <label class="w2 ret">Retroceso de la estructura de<select id="f-rtf"></select></label>
-      <label class="w2 ret">Objetivo del retroceso<input id="f-obj" placeholder="Ej.: 50% de la pierna de 2D / origen del BOS"></label>
-      <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
-      <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
-      <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
-      <label class="w2">Pips de stop<input id="f-pips" inputmode="decimal" placeholder="Ej.: 35"></label>
-    </div>
+    <section class="pq"><h3><span class="pn">1</span>Estructura</h3><p class="pqq">¿Qué estructura manda y qué haces con ella?</p>
+      <label>Temporalidad de la estructura</label><div class="tfrow" data-l="lt"></div>
+      <div class="fg" style="margin-top:12px">
+        <div class="w2"><label>Sesgo</label><div class="seg bias" data-l="lb"></div></div>
+        <div class="w2"><label>Estructura</label><div class="seg" data-l="le"></div></div>
+        <div class="w4"><label>¿Qué operas?</label><div class="seg" id="f-ty" style="margin-top:6px"><button type="button" data-v="CON" aria-pressed="false">Continuación</button><button type="button" data-v="RET" aria-pressed="false">Retroceso</button><button type="button" data-v="CHG" aria-pressed="false">Cambio de estructura</button></div></div>
+        <div class="w4 ret"><label>Objetivo del retroceso</label><div class="chips" id="obj-q" style="margin-top:6px"><button type="button" class="chip" data-v="50%">50%</button><button type="button" class="chip" data-v="Origen del BOS">Origen del BOS</button><button type="button" class="chip" data-v="Liquidez">Liquidez</button></div><input id="f-obj" placeholder="O escríbelo: 50% de la pierna de H3"></div>
+      </div>
+    </section>
+
+    <section class="pq"><h3><span class="pn">2</span>Fractalidad</h3><p class="pqq">¿Qué temporalidades replican esa estructura?</p>
+      <label>La zona está en <span class="opt">(puedes marcar varias)</span></label><div class="tfrow" data-l="lz"></div>
+      <label style="margin-top:12px">Confirmo en</label><div class="tfrow" data-l="lc"></div>
+      <div class="fg" style="margin-top:12px"><div class="w4"><label>¿Qué hizo la temporalidad de confirmación?</label><div class="seg" data-l="lcs"></div></div></div>
+    </section>
+
+    <section class="pq"><h3><span class="pn">3</span>Oferta y demanda</h3><p class="pqq">¿Cuál es la zona y de dónde viene?</p>
+      <label>Tipo de zona</label><div class="chips" data-l="lzt" style="margin-top:6px"></div>
+      <div class="fg" style="margin-top:12px">
+        <div class="w2"><label>Origen de la zona</label><div class="seg" data-l="lzo"></div></div>
+        <div class="w4"><label>Gatillo <span class="opt">(opcional)</span></label><div class="chips" data-l="lg" style="margin-top:6px"></div></div>
+      </div>
+    </section>
+
+    <section class="pq"><h3><span class="pn">4</span>Equilibrio y desequilibrio</h3><p class="pqq">¿Dónde está la zona dentro del rango?</p>
+      <div class="fg">
+        <div class="w4"><label>Ubicación</label><div class="seg" data-l="lu"></div></div>
+      </div>
+      <label style="margin-top:12px">Del fractal de <span class="opt">(si no eliges, se usa el de la estructura)</span></label><div class="tfrow" data-l="luf"></div>
+      <div class="fg" style="margin-top:12px">
+        <div class="w2"><label>¿Hay imbalance?</label><div class="seg" data-l="li"></div></div>
+        <div class="w2"><label>Liquidez</label><div class="seg" data-l="lbr"></div></div>
+      </div>
+    </section>
+
+    <section class="pq"><h3><span class="pn">5</span>Setup</h3><p class="pqq">¿Qué setup es?</p>
+      <div class="chips" data-l="su"></div>
+      <div class="rl" style="margin:12px 0 0"><input id="su-in" placeholder="Otro setup, ej.: Barrido + OB"><button type="button" id="su-go">Agregar</button></div>
+    </section>
   </div>
 
   <div class="card" id="c-ej">
@@ -497,6 +544,31 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
     <p class="hint">Puedes cambiar tus reglas en la pestaña “Mis reglas”.</p>
   </div>
 
+  <div class="card">
+    <h2>Resultado final</h2>
+    <div class="shots" id="shots-ab"></div>
+    <label style="margin-top:16px">¿Qué me enseñó el gráfico hoy?<textarea id="f-nota" placeholder="Ej.: el OB de M45 sin BOS aguantó solo después del barrido; el CHoCH de M5 llegó tras tomar la liquidez."></textarea></label>
+  </div>
+
+  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">bitácora por temporalidad, plan, emociones, errores y posdata</span></summary>
+  <div class="card">
+    <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora por temporalidad</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
+    <p class="hint" style="margin:0 0 12px">Las temporalidades de tu lectura ya quedan registradas solas. Aquí agregas, si quieres, la captura o una nota de cada una. Las favoritas (★) salen primero en tu lectura.</p>
+    <div id="tf-sel"></div>
+    <p class="empty" id="tf-empty">Marca al menos una temporalidad para escribir tu análisis.</p>
+    <div id="tf-box"></div>
+  </div>
+
+  <div class="card">
+    <h2>Plan</h2>
+    <div class="fg">
+      <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
+      <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
+      <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
+      <label class="w2">Pips de stop<input id="f-pips" inputmode="decimal" placeholder="Ej.: 35"></label>
+    </div>
+  </div>
+
   <div class="grid2" style="margin-bottom:16px">
     <div class="card"><h2>¿Cómo te sentías al entrar?</h2><div class="chips" id="f-emo"></div></div>
     <div class="card">
@@ -508,11 +580,9 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
   </div>
 
   <div class="card">
-    <h2>Resultado final</h2>
-    <div class="shots" id="shots-ab"></div>
-    <label style="margin-top:16px">¿Qué pasó y qué aprendiste?<textarea id="f-nota" placeholder="Ej.: el precio respetó el OB de H4, pero entré antes de que cerrara la vela de M5."></textarea></label>
-    <label style="margin-top:14px">Posdata<textarea id="f-ps" placeholder="Lo que quieras recordar cuando vuelvas a leer este registro."></textarea></label>
+    <label>Posdata<textarea id="f-ps" placeholder="Lo que quieras recordar cuando vuelvas a leer este registro."></textarea></label>
   </div>
+  </details>
 
   <div class="row" style="justify-content:flex-end">
     <button type="button" id="f-cancel" hidden>Cancelar</button>
@@ -551,6 +621,9 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
     <p class="sub" style="margin-top:18px">Acción de precio</p>
     <div class="chips" id="pac-l" style="margin-top:14px"></div>
     <div class="rl" style="margin:12px 0 0"><input id="pac-new" placeholder="Nueva opción, ej.: Pin bar"><button type="button" id="pac-add">Agregar</button></div>
+    <p class="sub" style="margin-top:18px">Mis setups</p>
+    <div class="chips" id="su-l" style="margin-top:14px"></div>
+    <div class="rl" style="margin:12px 0 0"><input id="su-new" placeholder="Nuevo setup, ej.: Barrido + OB"><button type="button" id="su-add">Agregar</button></div>
   </div>
 </section>
 </main>
@@ -813,6 +886,7 @@ function norm(){
   if(!Array.isArray(D.entries))D.entries=ENTS.slice();
   if(!Array.isArray(D.trigs))D.trigs=TRIGS.slice();
   if(!Array.isArray(D.pacts))D.pacts=PACTS.slice();
+  if(!Array.isArray(D.setups))D.setups=['Réplica de fractales','Order flow','Tridente vectorial','OB + IMB'];
 }
 norm();
 const closed=()=>D.trades.filter(t=>stOf(t)==='C');
@@ -1035,7 +1109,11 @@ function renderMap(){
   $('m-ent').innerHTML=pbars(wrRows(group(ct,t=>t.ent)),'Marca el tipo de entrada en tus operaciones.');
   $('m-zon').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>(t.tfs&&t.tfs[x]&&t.tfs[x].z)||[]))])),'Marca zonas clave en tus temporalidades.');
   $('m-ex').innerHTML=pbars(wrRows(group(ct,t=>t.ex?exL(t.ex):null)),'Marca cómo terminó (TP, SL, BE o manual) en tus operaciones.');
-  $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Marca el tipo de operación en el Plan.');
+  $('m-ty').innerHTML=pbars(wrRows(group(ct,t=>t.ty?(t.ty==='RET'&&t.rtf?[TYN.RET,'Retroceso de '+t.rtf]:TYN[t.ty]):null)),'Marca qué operas en Tu lectura.');
+  const LC=k=>t=>t.lec&&t.lec[k]?t.lec[k]:null;
+  $('m-su').innerHTML=pbars(wrRows(group(ct,LC('su'))),'Elige el setup en el paso 5 de Tu lectura.');
+  $('m-zo').innerHTML=pbars(wrRows(group(ct,t=>t.lec&&t.lec.lzo?(t.lec.lzo==='BOS'?'Zona con BOS':'Zona sin BOS'):null)),'Marca el origen de la zona en el paso 3.');
+  $('m-br').innerHTML=pbars(wrRows(group(ct,t=>t.lec&&t.lec.lbr?(t.lec.lbr==='B'?'Barrió y luego confirmó':'Confirmó sin barrer'):null)),'Marca la liquidez en el paso 4.');
   $('m-ub').innerHTML=pbars(wrRows(group(ct,t=>[...new Set(TFS.flatMap(x=>{const d=t.tfs&&t.tfs[x];return d&&d.u?[UBN[d.u]+(d.uf?' del '+d.uf:'')]:[]}))])),'Marca la ubicación en la temporalidad con rol Zona.');
   $('m-ot').innerHTML=pbars(wrRows(group(ct,t=>t.ot?t.ot.split('+').map(k=>OTN[k]):null)),'Marca si la orden fue a mercado o Limit.');
   $('m-cmb').innerHTML=pbars(wrRows(group(ct,combo)),'Marca el rol (Dirección, Zona, Gatillo, Acción de precio) en dos o más temporalidades.');
@@ -1083,7 +1161,7 @@ function renderList(){
   $('ops-n').textContent=`(${D.trades.length})`;
   $('list').innerHTML=ts.length?ts.map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t),tl=tfLine(t);return`<div class="tr">
     <div><b>${esc(t.a)}<span class="tag ${t.dir==='C'?'C':'V'}">${t.dir==='C'?'Compra':'Venta'}</span>${c?(t.ex?`<span class="tag ${t.ex}">${exL(t.ex)}</span>`:''):`<span class="tag st">${STS[stOf(t)]}</span>`}</b>
-    <small>${fdate(t.t)}${t.ses?' · '+esc(t.ses):''}${t.ent?' · '+esc(t.ent):''}${t.ot?' · '+otL(t.ot):''}${t.ents&&t.ents.length>1?' · '+t.ents.length+' entradas':''} · reglas ${t.chk.length}/${t.rn}${p&&!p.bad?` · plan 1:${p.rr.toFixed(p.rr<10?2:1)}`:''}${imgKeys(t).length?' · con captura':''}</small>${tl?`<small class="tfl">${tl}</small>`:''}${roleLine(t)?`<small>${esc(roleLine(t))}</small>`:''}${t.nota?`<small>${esc(t.nota)}</small>`:''}</div>
+    <small>${fdate(t.t)}${t.ses?' · '+esc(t.ses):''}${t.ent?' · '+esc(t.ent):''}${t.ot?' · '+otL(t.ot):''}${t.lec&&t.lec.su?' · '+esc(t.lec.su):''}${t.ents&&t.ents.length>1?' · '+t.ents.length+' entradas':''} · reglas ${t.chk.length}/${t.rn}${p&&!p.bad?` · plan 1:${p.rr.toFixed(p.rr<10?2:1)}`:''}${imgKeys(t).length?' · con captura':''}</small>${tl?`<small class="tfl">${tl}</small>`:''}${roleLine(t)?`<small>${esc(roleLine(t))}</small>`:''}${t.nota?`<small>${esc(t.nota)}</small>`:''}</div>
     <div class="tv ${c?(t.res<0?'neg':t.res>0?'pos':''):''}">${c?money(t.res):'—'}<small>${c&&r!==null?' '+(r>0?'+':'')+r.toFixed(2)+'R':''}</small></div>
     <div class="ta"><button type="button" data-ed="${esc(t.id)}">Ver / editar</button><button type="button" class="del" data-del="${esc(t.id)}">Borrar</button></div></div>`}).join('')
     :`<p class="empty">${D.trades.length?'Ningún registro coincide con la búsqueda.':'Aún no tienes registros. Toca “+ Registrar”.'}</p>`;
@@ -1226,9 +1304,10 @@ function roleUI(p){
   lw(p,'a').parentElement.hidden=!r.includes('acc');
 }
 function buildTf(t){
-  tfSel=new Set(t?TFS.filter(x=>t.tfs&&t.tfs[x]):D.favTf);
+  const TT=t&&(t.tfm||t.tfs);
+  tfSel=new Set(t?TFS.filter(x=>TT&&TT[x]):[]);
   $('tf-box').innerHTML=TFS.map(x=>{
-    const d=(t&&t.tfs&&t.tfs[x])||{};
+    const d=(t&&TT&&TT[x])||{};
     return`<div class="tfp" data-tf="${x}" hidden><h3>${x} <small>${tfName(x)}</small></h3><div class="fg">
       <div class="w4"><label>Rol <span style="font-weight:500;opacity:.75">(opcional, puedes marcar varios)</span></label><div class="chips" data-f="r" style="margin-top:6px">${ROLES.map(([v,l])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${(d.r||[]).includes(v)}">${l}</button>`).join('')}</div></div>
       <div class="w2 ctx"><label>Sesgo</label><div class="seg bias" data-f="b" style="margin-top:6px">${Object.keys(BIAS).map(b=>`<button type="button" data-v="${b}" aria-pressed="${d.b===b}">${ARW[b]} ${BIAS[b]}</button>`).join('')}</div></div>
@@ -1243,7 +1322,7 @@ function buildTf(t){
     </div></div>`}).join('');
   $('tf-box').querySelectorAll('.tfp').forEach(roleUI);
   renderTfSel();
-  if(t)TFS.forEach(x=>{if(t.tfs&&t.tfs[x]&&t.tfs[x].i){const k='tf-'+x;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
+  if(t)TFS.forEach(x=>{if(TT&&TT[x]&&TT[x].i){const k='tf-'+x;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
 }
 $('tf-sel').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;const x=b.dataset.tf;tfSel.has(x)?tfSel.delete(x):tfSel.add(x);renderTfSel()});
 $('tf-box').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.lin')){e.preventDefault();addItem(e.target.closest('.lw'))}});
@@ -1301,9 +1380,9 @@ function rprev(){
   $('pprev').innerHTML=!p?'Escribe entrada, stop y take profit para ver tu riesgo/beneficio planeado.':p.bad?`<span class="neg">Revisa el stop y el TP: en una ${dir==='C'?'compra el stop va abajo y el TP arriba':'venta el stop va arriba y el TP abajo'} de la entrada.</span>`
     :`Riesgo/beneficio planeado: <b>1 : ${p.rr.toFixed(p.rr<10?2:1)}</b> (stop de ${p.s} · objetivo de ${p.t})`;
 }
-const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','ps','rtf','obj'];
+const FIELDS=['lot','risk','en','sl','tp','pips','ent','pa','pb','inv','nota','ps','obj'];
 let ty='';
-const tyUI=()=>{setSeg($('f-ty'),ty);document.querySelectorAll('.ret').forEach(el=>el.hidden=ty!=='RET')};
+const tyUI=()=>{setSeg($('f-ty'),ty);document.querySelectorAll('.ret').forEach(el=>el.hidden=ty!=='RET');lecSum()};
 function fillForm(t){
   editing=t||null;
   $('form-title').textContent=t?'Editar registro':'Nuevo registro';
@@ -1316,8 +1395,9 @@ function fillForm(t){
   mv=t&&t.mv||'';setSeg($('f-mv'),mv);
   ex=t&&stOf(t)==='C'?exOf(t):'TP';mo=t&&t.res<0?'L':'W';exOut();
   ot=t&&t.ot||'';setSeg($('f-ot'),ot);
-  if(!$('f-rtf').options.length)$('f-rtf').innerHTML='<option value="">Elige la temporalidad</option>'+TFS.map(y=>`<option value="${y}">${y} · ${tfName(y)}</option>`).join('');
   ty=t&&t.ty||'';
+  L={...lecEmpty(),...(t&&t.lec?JSON.parse(JSON.stringify(t.lec)):{})};if(t&&!t.lec&&t.rtf)L.lt=t.rtf;lOpen={};
+  $('more-d').open=!!(t&&!t.lec&&t.tfs&&Object.keys(t.tfs).length);
   FIELDS.forEach(f=>$('f-'+f).value=t?t[f]??'':'');
   $('f-res').value=t&&t.res?Math.abs(t.res):'';resAuto=false;
   const es=t&&Array.isArray(t.ents)&&t.ents.length>1?t.ents:null;
@@ -1331,7 +1411,7 @@ function fillForm(t){
   ['a','b'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
   shotEl('a').hidden=!(t&&t.ia);
   if(t){['a','b'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
-  stUI();rprev();tyUI();
+  stUI();rprev();tyUI();paintL();
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
 let ex='TP',mo='W',ot='';
@@ -1397,6 +1477,76 @@ $('more').addEventListener('click',e=>{
 $('more').addEventListener('input',totPrev);
 ['f-res','f-risk'].forEach(id=>$(id).addEventListener('input',totPrev));
 
+/* lectura guiada por principios: estructura → fractalidad → oferta y demanda → equilibrio → setup */
+const TFA=TFG.flatMap(g=>g[1]);
+const LMULTI=['lz','lzt','lg'];
+const LQ={
+  lb:()=>Object.keys(BIAS).map(v=>[v,ARW[v]+' '+BIAS[v]]),le:()=>STRU,lcs:()=>STRU,
+  lzo:()=>[['BOS','Con BOS'],['NOBOS','Sin BOS']],lu:()=>Object.entries(UBN),
+  li:()=>[['S','Sí'],['N','No']],lbr:()=>[['B','Barrió y luego confirmó'],['S','Confirmó sin barrer']],
+  lzt:()=>D.zones.map(z=>[z,z]),lg:()=>D.trigs.map(z=>[z,z]),su:()=>D.setups.map(z=>[z,z])
+};
+const lecEmpty=()=>({lt:'',lb:'',le:'',lz:[],lc:'',lcs:'',lzt:[],lzo:'',lg:[],lu:'',luf:'',li:'',lbr:'',su:''});
+let L=lecEmpty(),lOpen={};
+/* temporalidades que salen primero: favoritas + las que usaste en tus últimos registros */
+function tfUsed(){const s=new Set(D.favTf);D.trades.slice().sort((a,b)=>b.t.localeCompare(a.t)).slice(0,20).forEach(t=>{const l=t.lec;if(l)[l.lt,l.lc,l.luf,...(l.lz||[])].forEach(x=>x&&s.add(x))});return s}
+function paintL(){
+  const used=tfUsed();
+  $('c-lec').querySelectorAll('[data-l]').forEach(el=>{
+    const k=el.dataset.l,v=L[k],on=x=>Array.isArray(v)?v.includes(x):v===x;
+    if(el.classList.contains('tfrow')){
+      const all=lOpen[k],xs=TFA.filter(x=>all||used.has(x)||on(x));
+      el.innerHTML=xs.map(x=>`<button type="button" class="chip tf" data-v="${x}" aria-pressed="${on(x)}" title="${tfName(x)}">${x}</button>`).join('')+`<button type="button" class="chip more" data-more="1">${all?'Menos':'Todas ▾'}</button>`;
+    }else el.innerHTML=LQ[k]().map(([o,l])=>`<button type="button"${el.classList.contains('seg')?'':' class="chip"'} data-v="${esc(o)}" aria-pressed="${on(o)}">${esc(l)}</button>`).join('');
+  });
+  lecSum();
+}
+const lq=s=>`<span class="q">${s}</span>`;
+function lecSum(){
+  const l=L,obj=$('f-obj').value.trim();
+  const chain=[l.lt,l.lz.join(' + '),l.lc].filter(Boolean);
+  const p1=`${ty?TYN[ty]:'Operación'} ${ty==='RET'?'de':'en'} ${l.lt||lq('[temporalidad]')}${l.lb?' '+BIAS[l.lb].toLowerCase():''}${l.le&&l.le!=='none'?' con '+l.le:''}${ty==='RET'?' hacia '+(obj?esc(obj):lq('[objetivo]')):''}`;
+  const p2=`zona ${l.lzt.length?esc(l.lzt.join(' + ')):lq('[tipo]')} de ${l.lz.length?l.lz.join(' + '):lq('[temporalidad]')}${l.lzo?(l.lzo==='BOS'?' con BOS':' sin BOS'):''}`;
+  const p3=l.lu?`en ${UBN[l.lu].toLowerCase()} del ${l.luf||l.lt||lq('[fractal]')}${l.li==='S'?' con imbalance':''}`:lq('[ubicación]');
+  const p4=`confirmación ${l.lcs&&l.lcs!=='none'?l.lcs:lq('[qué hizo]')} en ${l.lc||lq('[temporalidad]')}${l.lbr==='B'?' tras barrer liquidez':l.lbr==='S'?' sin barrido':''}${l.lg.length?' · gatillo '+esc(l.lg.join(' + ')):''}`;
+  $('lec-sum').innerHTML=`<span class="ch">${chain.length?chain.join(' → '):lq('Tu cadena de temporalidades aparecerá aquí')}</span>${p1} · ${p2} · ${p3} · ${p4}<br><span class="st">Setup: ${l.su?esc(l.su):lq('sin elegir')}</span>`;
+}
+/* frase en texto plano para la lista y el Excel */
+function lecTxt(t){const l=t.lec;if(!l)return'';const ch=[l.lt,(l.lz||[]).join('+'),l.lc].filter(Boolean).join(' → ');
+  return[ch,t.ty?TYN[t.ty]+(t.ty==='RET'&&t.obj?' hacia '+t.obj:''):'',(l.lzt||[]).length?'zona '+l.lzt.join('+')+(l.lzo?(l.lzo==='BOS'?' con BOS':' sin BOS'):''):'',l.lu?UBN[l.lu]+' del '+(l.luf||l.lt):'',l.li==='S'?'imbalance':'',l.lcs&&l.lcs!=='none'?l.lcs+' en '+l.lc:'',l.lbr==='B'?'tras barrido':l.lbr==='S'?'sin barrido':''].filter(Boolean).join(' · ')}
+$('c-lec').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const el=b.closest('[data-l]');
+  if(el){const k=el.dataset.l;
+    if(b.dataset.more){lOpen[k]=!lOpen[k];paintL();return}
+    const v=b.dataset.v;if(v===undefined)return;
+    if(LMULTI.includes(k))L[k]=L[k].includes(v)?L[k].filter(x=>x!==v):[...L[k],v];
+    else L[k]=L[k]===v?'':v;
+    paintL();return}
+  if(b.closest('#obj-q')){$('f-obj').value=b.dataset.v;lecSum();return}
+});
+$('f-obj').addEventListener('input',lecSum);
+function addSetup(){const v=$('su-in').value.trim();if(!v)return;if(!D.setups.some(s=>s.toLowerCase()===v.toLowerCase()))D.setups.push(v);L.su=D.setups.find(s=>s.toLowerCase()===v.toLowerCase());$('su-in').value='';save();paintL();if(typeof paintSu==='function')paintSu()}
+$('su-go').addEventListener('click',addSetup);
+$('su-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSetup()}});
+$('lec-rep').addEventListener('click',()=>{
+  const last=D.trades.filter(t=>t.lec&&t!==editing).sort((a,b)=>b.t.localeCompare(a.t))[0];
+  if(!last){toast('Aún no tienes un registro con lectura para repetir');return}
+  L={...lecEmpty(),...JSON.parse(JSON.stringify(last.lec))};ty=last.ty||'';$('f-obj').value=last.obj||'';tyUI();
+  dir=last.dir;setSeg($('f-dir'),dir);if(!$('f-a').value.trim())$('f-a').value=last.a;
+  paintL();play('tap');toast(`Copiado tu setup del ${fdate(last.t)}: ${last.lec.su||'sin nombre'}`);
+});
+/* los roles de cada temporalidad salen solos de la lectura (para que el Mapa funcione sin llenar la bitácora) */
+function deriveTfs(man,l){
+  const o=JSON.parse(JSON.stringify(man||{}));
+  const add=(x,role,f)=>{if(!x)return;const d=o[x]||(o[x]={r:[],b:'',e:'',z:[],u:'',uf:'',g:[],a:[],n:'',i:false});d.r=d.r||[];if(!d.r.includes(role))d.r.push(role);
+    for(const[k,v]of Object.entries(f)){if(Array.isArray(v)?v.length&&!(d[k]||[]).length:v&&!d[k])d[k]=Array.isArray(v)?v.slice():v}};
+  add(l.lt,'dir',{b:l.lb,e:l.le});
+  l.lz.forEach(x=>add(x,'zon',{z:l.lzt,u:l.lu,uf:l.luf||l.lt}));
+  add(l.lc,'gat',{g:l.lg,e:l.lcs});
+  return o;
+}
+
 /* celebración */
 let ovT;
 function celebrate(t,wasEdit,before){
@@ -1429,9 +1579,10 @@ $('form').addEventListener('submit',async e=>{
   if(st==='C'){const bad=ms.findIndex(e=>e.ex!=='BE'&&!e.res);if(bad>=0){toast(`Escribe el resultado de la entrada ${bad+2}`);$('more').children[bad].querySelector('[data-k=res]').focus();return}}
   const before=D.trades.length;
   const t=editing&&D.trades.includes(editing)?editing:{id:uid()};
-  const oldTfs=t.tfs||{},tfs=readTf(oldTfs);
+  const oldTfs=t.tfm||t.tfs||{},tfs=readTf(oldTfs);
   const v={};FIELDS.forEach(f=>v[f]=$('f-'+f).value.trim());
-  if(ty!=='RET'){v.rtf='';v.obj=''}
+  if(ty!=='RET')v.obj='';
+  const lec=JSON.parse(JSON.stringify(L)),hasLec=Object.values(lec).some(x=>Array.isArray(x)?x.length:x);
   const r1=st!=='C'?0:out==='L'?-amt:out==='B'?0:amt;
   const e1={ot:'EDC'.includes(st)?ot:'',lot:v.lot,en:v.en,sl:v.sl,tp:v.tp,ex:st==='C'?ex:'',risk:v.risk,res:r1};
   const all=[e1,...ms],exs=[...new Set(all.map(e=>e.ex))];
@@ -1451,6 +1602,9 @@ $('form').addEventListener('submit',async e=>{
     if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);tfs[x].i=true}
     else if(imgs[k]===''){imgDel(t.id+'-'+k);tfs[x].i=false}
   }
+  /* tfm = lo que escribiste en la bitácora; tfs = bitácora + roles de tu lectura */
+  if(hasLec){t.lec=lec;t.tfm=tfs;t.tfs=deriveTfs(tfs,lec)}else{delete t.lec;delete t.tfm}
+  t.rtf=ty==='RET'?lec.lt:'';
   if(!D.trades.includes(t))D.trades.push(t);
   save();const wasEdit=!!editing;fillForm(null);
   location.hash=t.st==='C'?'estadisticas':'operaciones';renderAll();
@@ -1475,7 +1629,7 @@ function renderFav(){
 $('fav-sel').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;const x=b.dataset.fv;D.favTf=D.favTf.includes(x)?D.favTf.filter(y=>y!==x):[...D.favTf,x];save();renderFav();if(!editing)renderTfSel()});
 function listEd(key,box,inp,btn){
   const paint=()=>{$(box).innerHTML=D[key].length?D[key].map((v,i)=>`<button type="button" class="chip rm" data-i="${i}" aria-label="Quitar ${esc(v)}">${esc(v)}</button>`).join(''):'<p class="empty" style="padding:8px">La lista está vacía.</p>'};
-  const sync=()=>{paint();renderOpts();if(['zones','trigs','pacts'].includes(key)&&$('tf-box').children.length)paintLists()};
+  const sync=()=>{paint();renderOpts();if(['zones','trigs','pacts'].includes(key)&&$('tf-box').children.length)paintLists();if(['zones','trigs','setups','favTf'].includes(key))paintL()};
   const add=()=>{const v=$(inp).value.trim();if(!v)return;if(!D[key].some(x=>x.toLowerCase()===v.toLowerCase()))D[key].push(v);$(inp).value='';save();sync()};
   $(btn).addEventListener('click',add);
   $(inp).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
@@ -1484,6 +1638,7 @@ function listEd(key,box,inp,btn){
 }
 const paintZon=listEd('zones','zon-l','zon-new','zon-add'),paintEnt=listEd('entries','ent-l','ent-new','ent-add');
 const paintTrig=listEd('trigs','trg-l','trg-new','trg-add'),paintPact=listEd('pacts','pac-l','pac-new','pac-add');
+const paintSu=listEd('setups','su-l','su-new','su-add');
 function renderOpts(){
   const opts=[...new Set([...D.trades.map(t=>t.a),...ASSETS])];
   $('assets').innerHTML=opts.map(a=>`<option value="${esc(a)}">`).join('');
@@ -1502,8 +1657,8 @@ $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Lectura','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',lecTxt(t),tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
@@ -1522,7 +1677,7 @@ function route(){
 addEventListener('hashchange',()=>{route();$('tabs').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'})});
 
 function renderAll(){
-  renderHero();renderStats();renderMap();renderList();renderRules();renderFav();paintZon();paintEnt();paintTrig();paintPact();renderOpts();
+  renderHero();renderStats();renderMap();renderList();renderRules();renderFav();paintZon();paintEnt();paintTrig();paintPact();paintSu();renderOpts();
 }
 {const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);$('daily').textContent=PH.day[n%PH.day.length]}
 window.FT={cloud,toast,enc,imgGetL,imgClear,imgKeys,ERRS,
@@ -1562,7 +1717,7 @@ async function start(){
   /* texto estable para comparar (ordena claves también dentro de tfs) */
   const sj=o=>o&&typeof o==='object'?(Array.isArray(o)?'['+o.map(sj).join(',')+']':'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+sj(o[k])).join(',')+'}'):JSON.stringify(o??null);
   const strip=t=>{const c=JSON.parse(JSON.stringify(t));delete c.s;return c};
-  const META=['rules','errList','favTf','zones','entries','trigs','pacts'];
+  const META=['rules','errList','favTf','zones','entries','trigs','pacts','setups'];
   const metaObj=o=>Object.fromEntries(META.map(k=>[k,Array.isArray(o[k])?o[k]:[]]));
   const metaStr=()=>JSON.stringify(metaObj(FT.D));
   const metaIn=d=>{META.forEach(k=>{if(Array.isArray(d[k]))FT.D[k]=d[k]})};
