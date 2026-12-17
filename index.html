@@ -142,6 +142,9 @@ textarea{min-height:90px;resize:vertical}
 .sb{margin-top:10px}
 .sb button{min-height:40px;padding:6px 14px}
 .fh{display:block;font-size:13px;font-weight:500;margin-top:6px;opacity:.85}
+.phase{display:flex;align-items:center;gap:12px;margin:30px 4px 14px;font:700 20px Sora,sans-serif}
+.phase span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--em);color:#04130c;font-size:17px;flex:none}
+#shot-c{grid-template-columns:minmax(0,1fr)}
 .sub{margin:8px 0 -4px;font:700 15px Sora,sans-serif;color:var(--mute);padding-top:14px;border-top:1px solid var(--line)}
 .rpreview{font-size:15px;margin-top:4px;color:var(--mute);padding:12px 14px;border-radius:12px;background:var(--field)}
 .rpreview b{color:var(--ink);font-family:Sora,sans-serif}
@@ -488,6 +491,8 @@ details.mored>.grid2 .card{box-shadow:none}
     <datalist id="assets"></datalist>
   </div>
 
+  <h2 class="phase" id="ph-1"><span>1</span>Antes de entrar: lo que veo y lo que espero</h2>
+
   <div class="card" id="c-stp">
     <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Mi análisis, paso a paso</h2><button type="button" class="linkb" id="stp-rep">↺ Repetir último</button></div>
     <p class="hint" style="margin:0 0 14px">Un paso por cada temporalidad que revisaste, de mayor a menor (ej.: 6M → 3M → 2D → H3 → M45 → M15 → M1). En cada una: lo que viste, para qué la usaste y su captura. La app saca sola las palabras clave; si alguna está mal, tócala para quitarla.</p>
@@ -547,6 +552,19 @@ details.mored>.grid2 .card{box-shadow:none}
     </section>
   </div>
 
+  <div class="card">
+    <h2>Mi plan</h2>
+    <p class="hint" style="margin:0 0 12px">Escríbelo antes de entrar: qué tiene que pasar para entrar y qué anula la idea.</p>
+    <div class="fg">
+      <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
+      <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
+      <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
+      <label class="w2">Pips de stop<input id="f-pips" inputmode="decimal" placeholder="Ej.: 35"></label>
+    </div>
+  </div>
+
+  <h2 class="phase" id="ph-2"><span>2</span>La entrada</h2>
+
   <div class="card" id="c-ej">
     <h2>Ejecución</h2>
     <p class="sub" id="e1-h" hidden style="margin:0 0 12px;border:0;padding:0">Entrada 1</p>
@@ -574,6 +592,18 @@ details.mored>.grid2 .card{box-shadow:none}
     <div class="rpreview" id="tprev" hidden style="margin-top:12px"></div>
   </div>
 
+  <div class="card"><h2>¿Cómo te sentías al entrar?</h2><div class="chips" id="f-emo"></div></div>
+
+  <h2 class="phase" id="ph-3"><span>3</span>Después: lo que pasó</h2>
+
+  <div class="card">
+    <h2>Resultado final</h2>
+    <div class="shots" id="shots-ab"></div>
+    <label style="margin-top:16px">¿Qué me enseñó el gráfico hoy?<textarea id="f-nota" placeholder="Ej.: el OB de M45 sin BOS aguantó solo después del barrido; el CHoCH de M5 llegó tras tomar la liquidez."></textarea></label>
+    <label style="margin-top:14px">Corrección: ¿qué me faltó ver?<textarea id="f-cor" placeholder="Ej.: no consideré la estructura de M5; el precio solo hizo un retroceso profundo y ahí podía cerrar con +$23."></textarea><span class="fh">Lo que hoy ves y en el momento se te pasó. Escríbelo aunque la operación haya salido bien.</span></label>
+    <div class="shots" id="shot-c" style="margin-top:12px"></div>
+  </div>
+
   <div class="card">
     <h2>Revisión</h2>
     <label>¿Hacia dónde fue el precio después?</label>
@@ -585,44 +615,23 @@ details.mored>.grid2 .card{box-shadow:none}
   </div>
 
   <div class="card">
-    <h2>Resultado final</h2>
-    <div class="shots" id="shots-ab"></div>
-    <label style="margin-top:16px">¿Qué me enseñó el gráfico hoy?<textarea id="f-nota" placeholder="Ej.: el OB de M45 sin BOS aguantó solo después del barrido; el CHoCH de M5 llegó tras tomar la liquidez."></textarea></label>
-    <label style="margin-top:14px">Corrección: ¿qué me faltó ver?<textarea id="f-cor" placeholder="Ej.: no consideré la estructura de M5; el precio solo hizo un retroceso profundo y ahí podía cerrar con +$23."></textarea><span class="fh">Lo que hoy ves y en el momento se te pasó. Escríbelo aunque la operación haya salido bien.</span></label>
-  </div>
-
-  <div class="grid2" style="margin-bottom:16px">
-    <div class="card"><h2>¿Cómo te sentías al entrar?</h2><div class="chips" id="f-emo"></div></div>
-    <div class="card">
       <div class="row between" style="margin-bottom:14px"><h2 style="margin:0">¿Cometiste algún error?</h2><button type="button" class="linkb" id="err-edit" aria-pressed="false">Editar lista</button></div>
       <div class="chips" id="f-err"></div>
       <div class="rl" style="margin:12px 0 0"><input id="err-new" placeholder="Agregar otro error, ej.: No respeté el horario"><button type="button" id="err-add">Agregar</button></div>
       <p class="hint" id="err-hint" hidden>Toca la × para quitar un error de la lista. Tus operaciones anteriores no cambian.</p>
     </div>
+
+  <div class="card">
+    <label>Posdata<textarea id="f-ps" placeholder="Lo que quieras recordar cuando vuelvas a leer este registro."></textarea></label>
   </div>
 
-  <details class="card mored" id="more-d"><summary>Más detalle <span class="opt">plan y posdata</span></summary>
+  <details class="card mored" id="more-d"><summary>Bitácora anterior <span class="opt">registros viejos</span></summary>
   <div class="card" id="c-bit">
     <div class="row between" style="margin-bottom:6px"><h2 style="margin:0">Bitácora anterior</h2><button type="button" class="linkb" id="tf-fav">★ Guardar como favoritas</button></div>
     <p class="hint" style="margin:0 0 12px">Así guardabas antes el análisis de este registro. Los registros nuevos usan “Mi análisis, paso a paso”.</p>
     <div id="tf-sel"></div>
     <p class="empty" id="tf-empty">Marca al menos una temporalidad para escribir tu análisis.</p>
     <div id="tf-box"></div>
-  </div>
-
-  <div class="card">
-    <h2>Plan</h2>
-    <div class="fg">
-      <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
-      <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
-      <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
-      <label class="w2">Pips de stop<input id="f-pips" inputmode="decimal" placeholder="Ej.: 35"></label>
-    </div>
-  </div>
-
-
-  <div class="card">
-    <label>Posdata<textarea id="f-ps" placeholder="Lo que quieras recordar cuando vuelvas a leer este registro."></textarea></label>
   </div>
   </details>
 
@@ -936,7 +945,7 @@ function norm(){
 }
 norm();
 const closed=()=>D.trades.filter(t=>stOf(t)==='C');
-const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
+const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.ic?['c']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
 /* puente con la nube: el módulo de Firebase (al final) reemplaza estas funciones cuando hay sesión */
 const cloud={push(){},imgSet(){},imgGet(){return Promise.resolve(null)},imgDel(){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('No se pudo guardar. ¿Poco espacio en el celular?')}cloud.push()};
@@ -1254,7 +1263,7 @@ function renderChk(checked){
 /* capturas (antes, después y una por temporalidad) */
 const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
 const shotH=(k,title)=>`<div class="shot" data-k="${k}"><b class="st">${esc(title)}</b><label class="drop"><input type="file" accept="image/*" class="vh">${UP}<span><b>Subir imagen</b><br>o arrastra / pega aquí (Ctrl+V)</span></label><img alt="${esc(title)}" hidden><div class="row sb"><button type="button" class="paste">Pegar captura</button><button type="button" class="del xi" hidden>Quitar</button></div></div>`;
-$('shots-ab').innerHTML=shotH('a','Antes de entrar')+shotH('b','Después de cerrar');
+$('shots-ab').innerHTML=shotH('a','Antes de entrar')+shotH('b','Después de cerrar');$('shot-c').innerHTML=shotH('c','Captura de lo que me faltó ver');
 const shotEl=k=>document.querySelector(`.shot[data-k="${k}"]`);
 /* visor a pantalla completa: toca la imagen para ampliarla, otra vez para verla a tamaño real */
 document.body.insertAdjacentHTML('beforeend','<div id="lb" role="dialog" aria-label="Captura a pantalla completa"><button type="button" class="lbx">✕ Cerrar</button><img alt=""><span class="lbh">Toca la imagen para verla a tamaño real</span></div>');
@@ -1446,7 +1455,7 @@ function fillForm(t){
   ot=t&&t.ot||'';setSeg($('f-ot'),ot);
   ty=t&&t.ty||'';
   L={...lecEmpty(),...(t&&t.lec?JSON.parse(JSON.stringify(t.lec)):{})};if(t&&!t.lec&&t.rtf)L.lt=t.rtf;lOpen={};
-  const oldT=t&&!t.steps&&TFS.some(x=>(t.tfm||t.tfs||{})[x]);$('more-d').open=!!oldT;$('c-bit').hidden=!oldT;
+  const oldT=t&&!t.steps&&TFS.some(x=>(t.tfm||t.tfs||{})[x]);$('more-d').open=!!oldT;$('more-d').hidden=!oldT;$('c-bit').hidden=!oldT;
   FIELDS.forEach(f=>$('f-'+f).value=t?t[f]??'':'');
   $('f-res').value=t&&t.res?Math.abs(t.res):'';resAuto=false;
   const es=t&&Array.isArray(t.ents)&&t.ents.length>1?t.ents:null;
@@ -1457,9 +1466,9 @@ function fillForm(t){
   renderChk(t?t.chk:[]);
   imgs={};setAct(null);
   buildTf(t);buildSteps(t);
-  ['a','b'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
+  ['a','b','c'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
   shotEl('a').hidden=!(t&&t.ia);
-  if(t){['a','b'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
+  if(t){['a','b','c'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
   stUI();rprev();tyUI();paintL();
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
@@ -1817,7 +1826,7 @@ async function saveForm(){
   Object.assign(t,v,{t:$('f-t').value,a,dir,st,ses,mv,tfs,ty,ex:st!=='C'?'':multi&&exs.length>1?'MIX':ex,ot:multi?[...new Set(all.map(e=>e.ot).filter(Boolean))].join('+'):e1.ot,
     ents:multi?all:[],risk:multi?(totRisk?String(+totRisk.toFixed(2)):''):v.risk,
     res:multi?+all.reduce((a,e)=>a+e.res,0).toFixed(2):r1,chk:[...$('f-chk').querySelectorAll('input:checked')].map(i=>i.value),rn:D.rules.length,emo,errs:errs.slice()});
-  for(const k of ['a','b']){
+  for(const k of ['a','b','c']){
     if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);t['i'+k]=true}
     else if(imgs[k]===''){imgDel(t.id+'-'+k);t['i'+k]=false}
     else t['i'+k]=!!t['i'+k];
