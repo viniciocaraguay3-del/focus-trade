@@ -1918,6 +1918,28 @@ function route(){
 }
 addEventListener('hashchange',()=>{route();$('tabs').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'})});
 
+/* registros hechos con la bitácora vieja: su análisis por temporalidad pasa a "Mi análisis, paso a paso"
+   (texto, papel y captura). La bitácora original queda guardada en tfm/tfs; se hace una sola vez por registro. */
+function migOld(){
+  let ch=false;
+  for(const t of D.trades){
+    if(t.mgS)continue;
+    const real=(t.steps||[]).some(s=>s.tf||(s.txt||'').trim());
+    const old=t.tfm&&Object.keys(t.tfm).length?t.tfm:t.tfs;
+    if(real||!old||!TFS.some(x=>old[x])){continue}
+    const ns=TFS.filter(x=>old[x]).map(x=>{const o=old[x],s=newStep(x);s.txt=(o.n||'').trim();
+      s.ro=[...new Set((o.r||[]).map(r=>r==='acc'?'ent':r))].filter(r=>SROL.some(([k])=>k===r));
+      s.tg=sTags(s);
+      if(o.i){const from=t.id+'-tf-'+x,to=t.id+'-st-'+s.sid;
+        imgGet(from).then(v=>{if(!v)return;return imgSet(to,v).then(()=>{s.i=true;save();if(editing===t)fillForm(t)})}).catch(()=>{})}
+      return s});
+    t.steps=[...ns,...(t.steps||[])];
+    const I=stepsInfo(ns);t.kw=I.kw;t.al=I.al;t.loc=I.loc;if(I.ty&&!t.ty)t.ty=I.ty;
+    if(!t.tfm||!Object.keys(t.tfm).length)t.tfm=JSON.parse(JSON.stringify(old));
+    t.mgS=1;ch=true;
+  }
+  if(ch)save();
+}
 function renderAll(){
   renderHero();renderStats();renderMap();renderList();renderRules();renderFav();paintZon();paintEnt();paintTrig();paintPact();paintSu();renderOpts();
 }
@@ -1925,8 +1947,8 @@ function renderAll(){
 window.FT={cloud,toast,enc,imgGetL,imgClear,imgKeys,ERRS,
   get D(){return D},set D(v){D=v},
   saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}},
-  refresh(){norm();renderAll();renderChk();renderChips();if(!editing)renderTfSel()}};
-fillForm(null);renderAll();route();paintMode();
+  refresh(){norm();migOld();renderAll();renderChk();renderChips();if(!editing)renderTfSel()}};
+migOld();fillForm(null);renderAll();route();paintMode();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){let had=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}))}
 }
 </script>
