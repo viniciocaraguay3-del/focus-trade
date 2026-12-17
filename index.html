@@ -1922,14 +1922,16 @@ addEventListener('hashchange',()=>{route();$('tabs').scrollIntoView({block:'star
 /* registros hechos con la bitácora vieja: su análisis por temporalidad pasa a "Mi análisis, paso a paso"
    (texto, papel y captura). La bitácora original queda guardada en tfm/tfs; se hace una sola vez por registro. */
 /* mgS 1 = texto pasado, capturas por copiar; 2 = todo copiado. Se reintenta en cada apertura hasta lograrlo. */
-const migBusy=new Set();
+const migBusy=new Set(),migTry=new Map();
 function migImgs(t){
   if(t.mgS!==1||migBusy.has(t.id))return;
   const old=t.tfm||{},need=(t.steps||[]).filter(s=>s.tf&&!s.i&&old[s.tf]&&old[s.tf].i);
   if(!need.length){t.mgS=2;save();return}
   migBusy.add(t.id);
   Promise.all(need.map(s=>imgGet(t.id+'-tf-'+s.tf).then(v=>{if(!v)return false;return imgSet(t.id+'-st-'+s.sid,v).then(()=>{s.i=true;return true})}).catch(()=>false)))
-    .then(r=>{migBusy.delete(t.id);if(r.some(Boolean)){if(r.every(Boolean))t.mgS=2;save();if(editing===t)fillForm(t);renderAll()}});
+    .then(r=>{migBusy.delete(t.id);if(r.some(Boolean)){if(r.every(Boolean))t.mgS=2;save();if(editing===t)fillForm(t);renderAll()}
+      /* al abrir, la nube puede no estar lista todavía: se reintenta unas veces */
+      if(!r.every(Boolean)){const n=(migTry.get(t.id)||0)+1;migTry.set(t.id,n);if(n<8)setTimeout(()=>migImgs(t),8000)}});
 }
 function migOld(){
   let ch=false;
