@@ -288,6 +288,9 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .kw.no{background:var(--rose);color:var(--loss);border-color:transparent}
 .kw-in{display:inline-block;width:12em;min-height:32px;margin:0;padding:4px 10px;border-radius:999px;font-size:14px}
 .stp .shot{margin-top:12px}
+.shot.lock .drop,.shot.lock .row{display:none}
+.sc-t{white-space:pre-wrap;margin:10px 0 0;line-height:1.5}
+textarea[readonly],input[readonly]{opacity:.75;cursor:not-allowed}
 .simh{margin:0;line-height:1.55}
 .simw{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--rose);color:var(--loss);font-size:14px}
 .simr{border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--card2)}
@@ -428,6 +431,11 @@ details.mored>.grid2 .card{box-shadow:none}
       <div id="m-acc"></div>
     </div>
     <div class="card">
+      <h2>¿Se cumple tu escenario 1?</h2>
+      <p class="hint" style="margin:-6px 0 14px">Tu primer plan, el que escribiste antes de que el precio se moviera.</p>
+      <div id="m-s1"></div>
+    </div>
+    <div class="card">
       <h2>¿Operar a favor de tus temporalidades te hace ganar más?</h2>
       <p class="finding" id="m-find"></p>
       <div class="vs" id="m-vs"></div>
@@ -555,12 +563,16 @@ details.mored>.grid2 .card{box-shadow:none}
   <div class="card">
     <h2>Mi plan</h2>
     <p class="hint" style="margin:0 0 12px">Escríbelo antes de entrar: qué tiene que pasar para entrar y qué anula la idea.</p>
+    <p class="sub" id="pa-h" hidden style="margin:0 0 12px;border:0;padding:0"></p>
     <div class="fg">
       <label class="w2">Escenario principal<textarea id="f-pa" placeholder="Ej.: Si barre el mínimo de Asia y rompe estructura en M5, busco compras en el OB de M15."></textarea></label>
       <label class="w2">Escenario alternativo<textarea id="f-pb" placeholder="Ej.: Si cierra H4 bajo el OB, espero ventas hacia la liquidez de D."></textarea></label>
       <label class="w2">Invalidación<input id="f-inv" placeholder="Ej.: Cierre de H4 por debajo de 2.640"></label>
       <label class="w2">Pips de stop<input id="f-pips" inputmode="decimal" placeholder="Ej.: 35"></label>
     </div>
+    <div id="sc-list"></div>
+    <button type="button" id="sc-add" style="margin-top:14px">+ Actualizar escenario</button>
+    <p class="hint" style="margin-top:8px">¿El precio cambió tu lectura? No borres tu plan: agrega el escenario nuevo. Se guarda con su hora y el primero queda tal cual.</p>
   </div>
 
   <h2 class="phase" id="ph-2"><span>2</span>La entrada</h2>
@@ -609,6 +621,11 @@ details.mored>.grid2 .card{box-shadow:none}
     <label>¿Hacia dónde fue el precio después?</label>
     <div class="seg mv" id="f-mv" style="margin-top:6px"><button type="button" data-v="alc">Alcista</button><button type="button" data-v="baj">Bajista</button><button type="button" data-v="rng">Lateral</button></div>
     <p class="hint">Con esto el Mapa mide qué temporalidad acierta más. Puedes marcarlo después, al editar el registro.</p>
+    <div id="s1-box" hidden>
+      <label style="margin-top:18px">¿El escenario 1 se cumplió?</label>
+      <div class="seg" id="f-s1" style="margin-top:6px"><button type="button" data-v="S">Sí</button><button type="button" data-v="D">Solo la dirección</button><button type="button" data-v="N">No</button></div>
+      <p class="hint">Tu primer plan, no el actualizado. Así el Mapa mide qué tanto aciertas antes de que el precio se mueva.</p>
+    </div>
     <p class="sub" style="margin-top:18px">Mis reglas: ¿las cumpliste?</p>
     <div class="chk" id="f-chk" style="margin-top:14px"></div>
     <p class="hint">Puedes cambiar tus reglas en la pestaña “Mis reglas”.</p>
@@ -945,7 +962,7 @@ function norm(){
 }
 norm();
 const closed=()=>D.trades.filter(t=>stOf(t)==='C');
-const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.ic?['c']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
+const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.ic?['c']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...(t.sc||[]).filter(s=>s.i).map(s=>'sc-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
 /* puente con la nube: el módulo de Firebase (al final) reemplaza estas funciones cuando hay sesión */
 const cloud={push(){},imgSet(){},imgGet(){return Promise.resolve(null)},imgDel(){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('No se pudo guardar. ¿Poco espacio en el celular?')}cloud.push()};
@@ -1148,6 +1165,12 @@ function renderMap(){
   /* acierto del sesgo por temporalidad */
   const acc=TFS.map(x=>{const rs=all.filter(t=>t.mv&&t.tfs&&t.tfs[x]&&t.tfs[x].b);const h=rs.filter(t=>t.tfs[x].b===t.mv).length;return{k:x,p:rs.length?h/rs.length:0,n:rs.length,sub:`${tfName(x)} · ${h} de ${rs.length} ${rs.length===1?'acierto':'aciertos'}`}}).filter(r=>r.n);
   $('m-acc').innerHTML=pbars(acc,'Marca en la Revisión de tus registros hacia dónde fue el precio para medir qué temporalidad acierta más.');
+  /* escenario 1: ¿se cumplió tu primer plan? */
+  const wp=all.filter(t=>t.pa),s1r=wp.filter(t=>t.s1),upd=wp.filter(t=>t.sc&&t.sc.length).length;
+  $('m-s1').innerHTML=(s1r.length?[['S','Se cumplió'],['D','Solo la dirección'],['N','No se cumplió']].map(([k,l])=>{const n=s1r.filter(t=>t.s1===k).length,p=n/s1r.length;
+    return`<div class="br"><span class="bk">${l}</span><div class="bt"><i class="${k==='S'?'':'l'}" style="width:${Math.max(2,p*100)}%"></i></div><span class="bv ${k==='S'?'pos':k==='N'?'neg':''}">${pct(p)}</span><small>${n} de ${s1r.length}</small></div>`}).join('')
+    :'<p class="empty">Al cerrar un registro con plan, marca en la Revisión si tu escenario 1 se cumplió.</p>')
+    +(wp.length?`<p class="hint" style="margin-top:12px">Actualizaste el escenario en ${upd} de ${wp.length} ${wp.length===1?'registro':'registros'} con plan.</p>`:'');
   /* a favor vs en contra */
   const cl=closed().filter(t=>biasList(t).length);
   const al=t=>biasList(t).every(b=>b===want(t));
@@ -1220,7 +1243,7 @@ function renderList(){
   $('ops-n').textContent=`(${D.trades.length})`;
   $('list').innerHTML=ts.length?ts.map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t),tl=tfLine(t);return`<div class="tr">
     <div><b>${esc(t.a)}<span class="tag ${t.dir==='C'?'C':'V'}">${t.dir==='C'?'Compra':'Venta'}</span>${c?(t.ex?`<span class="tag ${t.ex}">${exL(t.ex)}</span>`:''):`<span class="tag st">${STS[stOf(t)]}</span>`}</b>
-    <small>${fdate(t.t)}${t.ses?' · '+esc(t.ses):''}${t.ent?' · '+esc(t.ent):''}${t.ot?' · '+otL(t.ot):''}${t.lec&&t.lec.su?' · '+esc(t.lec.su):''}${t.ents&&t.ents.length>1?' · '+t.ents.length+' entradas':''} · reglas ${t.chk.length}/${t.rn}${p&&!p.bad?` · plan 1:${p.rr.toFixed(p.rr<10?2:1)}`:''}${imgKeys(t).length?' · con captura':''}</small>${tl?`<small class="tfl">${tl}</small>`:''}${roleLine(t)?`<small>${esc(roleLine(t))}</small>`:''}${t.nota?`<small>${esc(t.nota)}</small>`:''}</div>
+    <small>${fdate(t.t)}${t.ses?' · '+esc(t.ses):''}${t.ent?' · '+esc(t.ent):''}${t.ot?' · '+otL(t.ot):''}${t.lec&&t.lec.su?' · '+esc(t.lec.su):''}${t.ents&&t.ents.length>1?' · '+t.ents.length+' entradas':''}${t.sc&&t.sc.length?' · '+(t.sc.length+1)+' escenarios':''} · reglas ${t.chk.length}/${t.rn}${p&&!p.bad?` · plan 1:${p.rr.toFixed(p.rr<10?2:1)}`:''}${imgKeys(t).length?' · con captura':''}</small>${tl?`<small class="tfl">${tl}</small>`:''}${roleLine(t)?`<small>${esc(roleLine(t))}</small>`:''}${t.nota?`<small>${esc(t.nota)}</small>`:''}</div>
     <div class="tv ${c?(t.res<0?'neg':t.res>0?'pos':''):''}">${c?money(t.res):'—'}<small>${c&&r!==null?' '+(r>0?'+':'')+r.toFixed(2)+'R':''}</small></div>
     <div class="ta"><button type="button" data-ed="${esc(t.id)}">Ver / editar</button><button type="button" class="del" data-del="${esc(t.id)}">Borrar</button></div></div>`}).join('')
     :`<p class="empty">${D.trades.length?'Ningún registro coincide con la búsqueda.':'Aún no tienes registros. Toca “+ Registrar”.'}</p>`;
@@ -1240,7 +1263,7 @@ $('list').addEventListener('click',e=>{
 });
 
 /* formulario */
-let editing=null,dir='C',out='W',st='A',ses='',mv='',emo='',errs=[],imgs={},tfSel=new Set();
+let editing=null,dir='C',out='W',st='A',ses='',mv='',emo='',errs=[],imgs={},SC=[],s1='',tfSel=new Set();
 const setSeg=(el,v)=>[...el.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
 const segVal=el=>{const b=el.querySelector('[aria-pressed=true]');return b?b.dataset.v:''};
 $('f-ses').innerHTML=SES.map(s=>`<button type="button" data-v="${esc(s)}" aria-pressed="false">${esc(s)}</button>`).join('');
@@ -1284,7 +1307,7 @@ function showImg(k,src){const s=shotEl(k);if(!s)return;const p=s.querySelector('
   s.classList.toggle('has',!!src);s.querySelector('.drop b').textContent=src?'Cambiar imagen':'Subir imagen'}
 let actK=null;
 function setAct(k){actK=k;document.querySelectorAll('.shot').forEach(s=>s.classList.toggle('act',s.dataset.k===k))}
-const shotName=k=>k==='a'?'“antes”':k==='b'?'“después”':k.startsWith('st-')?'del paso':'de '+k.slice(3);
+const shotName=k=>k==='a'?'“antes”':k==='b'?'“después”':k.startsWith('st-')?'del paso':k.startsWith('sc-')?'del escenario':'de '+k.slice(3);
 function useImg(k,f){setAct(null);shrink(f).then(src=>{imgs[k]=src;showImg(k,src);toast(`Captura ${shotName(k)} lista`)}).catch(()=>toast('No se pudo leer esa imagen'))}
 const seen=s=>s&&s.offsetParent!==null;
 const target=()=>{if(actK&&seen(shotEl(actK)))return actK;const s=[...document.querySelectorAll('#form .shot')].find(s=>seen(s)&&!s.classList.contains('has'));return s?s.dataset.k:'a'};
@@ -1470,6 +1493,7 @@ function fillForm(t){
   ['a','b','c'].forEach(k=>{showImg(k,'');shotEl(k).querySelector('input').value=''});
   shotEl('a').hidden=!(t&&t.ia);
   if(t){['a','b','c'].forEach(k=>{if(t['i'+k])imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})})}
+  s1=t&&t.s1||'';setSeg($('f-s1'),s1);buildSc(t);
   stUI();rprev();tyUI();paintL();
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
@@ -1696,6 +1720,35 @@ function buildSteps(t){
   $('kw-list').innerHTML=[...new Set([...KW.map(k=>k[0]),'Alcista','Bajista','Sin BOS','Sin CHoCH','Sin barrido',...D.zones,...D.trigs])].map(x=>`<option value="${esc(x)}">`).join('');
   paintStpSu();stpSum();
 }
+/* escenarios: el plan original (escenario 1) no se borra; cada actualización se agrega con su hora, captura y qué cambió */
+const S1N={S:'Sí',D:'Solo la dirección',N:'No'};
+const newSc=()=>({sid:uid().slice(-8),h:local(new Date()),txt:'',i:false});
+const scSaved=s=>!!(editing&&(editing.sc||[]).some(o=>o.sid===s.sid));
+const paLocked=()=>!!(editing&&editing.sc&&editing.sc.length);
+function scH(s,n){const sv=scSaved(s),k='sc-'+s.sid;
+  return`<div class="stp sc" data-sid="${s.sid}"><div class="row between"><b class="stp-n">Escenario ${n} · ${fdate(s.h)}</b>${sv?'<span class="opt">🔒 Guardado</span>':'<button type="button" class="linkb sc-x">Quitar</button>'}</div>
+    ${sv?(s.txt?`<p class="sc-t">${esc(s.txt)}</p>`:''):`<label style="margin-top:10px">¿Qué cambió?<textarea class="sc-tx" placeholder="Ej.: no llegó al OB de M5, respetó el 50% de 8H y siguió hacia el FVG de H4.">${esc(s.txt)}</textarea></label>`}
+    ${sv&&!s.i?'':`<div class="stp-img">${shotH(k,'Captura del escenario '+n)}</div>`}</div>`}
+function paintSc(){
+  $('sc-list').innerHTML=SC.map((s,i)=>scH(s,i+2)).join('');
+  SC.forEach(s=>{const k='sc-'+s.sid,el=shotEl(k);if(!el)return;if(scSaved(s))el.classList.add('lock');
+    if(imgs[k])showImg(k,imgs[k]);else if(s.i&&imgs[k]===undefined){const t=editing;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
+  const lk=paLocked();['f-pa','f-pb','f-inv'].forEach(id=>$(id).readOnly=lk);
+  const t0=editing&&(editing.pt||editing.t)||$('f-t').value;
+  $('pa-h').hidden=!SC.length;$('pa-h').textContent=`Escenario 1 · ${t0?fdate(t0):''}${lk?' · 🔒 ya no se edita porque lo actualizaste':''}`;
+  s1UI();
+}
+const s1UI=()=>{$('s1-box').hidden=!$('f-pa').value.trim()};
+function buildSc(t){SC=t&&Array.isArray(t.sc)?JSON.parse(JSON.stringify(t.sc)):[];paintSc()}
+$('f-pa').addEventListener('input',s1UI);
+$('f-s1').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){s1=s1===b.dataset.v?'':b.dataset.v;setSeg($('f-s1'),s1)}});
+$('sc-add').addEventListener('click',()=>{
+  if(!$('f-pa').value.trim()){toast('Primero escribe tu escenario principal: ese es tu escenario 1');$('f-pa').focus();return}
+  SC.push(newSc());paintSc();const el=$('sc-list').lastElementChild;el.scrollIntoView({block:'center',behavior:'smooth'});el.querySelector('.sc-tx').focus({preventScroll:true});play('tap');
+});
+$('sc-list').addEventListener('input',e=>{if(!e.target.matches('.sc-tx'))return;const s=SC.find(x=>x.sid===e.target.closest('.sc').dataset.sid);if(s)s.txt=e.target.value});
+$('sc-list').addEventListener('click',e=>{if(!e.target.closest('.sc-x'))return;const sid=e.target.closest('.sc').dataset.sid,i=SC.findIndex(x=>x.sid===sid);if(i<0)return;
+  const s=SC.splice(i,1)[0];paintSc();toast(`Escenario ${i+2} quitado`,()=>{SC.splice(i,0,s);paintSc()})});
 function paintStpSu(){$('stp-su').innerHTML=D.setups.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${L.su===x}">${esc(x)}</button>`).join('')}
 $('stp-su').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;L.su=L.su===b.dataset.v?'':b.dataset.v;paintStpSu();paintSim()});
 $('f-a').addEventListener('input',()=>paintSim());
@@ -1817,6 +1870,7 @@ async function saveForm(){
   const t=editing&&D.trades.includes(editing)?editing:{id:uid()};
   const oldTfs=t.tfm||t.tfs||{},tfs=readTf(oldTfs);
   const v={};FIELDS.forEach(f=>v[f]=$('f-'+f).value.trim());
+  const wasPa=!!t.pa;
   if(ty!=='RET')v.obj='';
   const lec=JSON.parse(JSON.stringify(L)),hasLec=Object.values(lec).some(x=>Array.isArray(x)?x.length:x);
   const r1=st!=='C'?0:out==='L'?-amt:out==='B'?0:amt;
@@ -1848,6 +1902,13 @@ async function saveForm(){
   if(keep.length){const I=stepsInfo(keep);t.steps=keep.map(s=>({...s,tg:sTags(s)}));t.kw=I.kw;t.al=I.al;t.loc=I.loc;if(I.ty)t.ty=I.ty;t.tfs=deriveSteps(t.tfs,keep)}
   else{delete t.steps;delete t.kw;delete t.al;delete t.loc}
   t.rtf=t.ty==='RET'?(lec.lt||(keep.find(s=>s.tf)||{}).tf||''):'';
+  /* escenarios actualizados: se guardan con su hora; el escenario 1 recuerda cuándo se escribió */
+  const keepSc=SC.filter(s=>s.txt.trim()||imgs['sc-'+s.sid]||(s.i&&imgs['sc-'+s.sid]!==''));
+  for(const s of keepSc){const k='sc-'+s.sid;s.txt=s.txt.trim();if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);s.i=true}else if(imgs[k]===''){imgDel(t.id+'-'+k);s.i=false}}
+  (t.sc||[]).filter(o=>o.i&&!keepSc.some(s=>s.sid===o.sid)).forEach(o=>imgDel(t.id+'-sc-'+o.sid));
+  if(keepSc.length)t.sc=keepSc;else delete t.sc;
+  if(v.pa&&!t.pt)t.pt=wasPa?t.t:local(new Date());
+  if(v.pa&&s1)t.s1=s1;else delete t.s1;
   if(!D.trades.includes(t))D.trades.push(t);
   save();const wasEdit=!!editing;fillForm(null);
   location.hash=t.st==='C'?'estadisticas':'operaciones';renderAll();
@@ -1900,8 +1961,8 @@ $('export').addEventListener('click',async()=>{
   if(!D.trades.length){toast('No hay operaciones para exportar');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
-  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Qué me faltó ver','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.cor||'',t.ps]}));
+  const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Escenarios actualizados','¿Escenario 1 se cumplió?','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Qué me faltó ver','Posdata']]
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,(t.sc||[]).map((s,i)=>'Escenario '+(i+2)+' ('+fdate(s.h)+'): '+s.txt).join(' | '),t.pa&&t.s1?S1N[t.s1]:'',t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.cor||'',t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
