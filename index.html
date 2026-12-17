@@ -301,6 +301,14 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 36px}
 .kw.no{background:var(--rose);color:var(--loss);border-color:transparent}
 .kw-in{display:inline-block;width:12em;min-height:32px;margin:0;padding:4px 10px;border-radius:999px;font-size:14px}
 .stp .shot{margin-top:12px}
+.stp.sub{background:var(--card);margin-top:12px}
+.sc-new{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--mint);color:var(--em);font:700 12px Manrope,sans-serif;letter-spacing:0}
+.sc-rem{margin:12px 0 4px;padding:12px 14px;border-left:3px solid var(--em);border-radius:10px;background:var(--field)}
+.sc-rem b{display:block;font-size:13px;opacity:.8;margin-bottom:4px}
+.sc-rem p{margin:0;font-size:14px;line-height:1.5;opacity:.85;white-space:pre-wrap}
+.sc-pv{margin:8px 0 0;font-size:14px;opacity:.85}
+.sc-plan{display:block;margin-top:16px}
+.sc-plan>b{display:block;font:700 15px Sora,sans-serif}
 .shot.lock .drop,.shot.lock .row{display:none}
 .sc-t{white-space:pre-wrap;margin:10px 0 0;line-height:1.5}
 textarea[readonly],input[readonly]{opacity:.75;cursor:not-allowed}
@@ -447,6 +455,11 @@ details.mored>.grid2 .card{box-shadow:none}
       <h2>¿Se cumple tu escenario 1?</h2>
       <p class="hint" style="margin:-6px 0 14px">Tu primer plan, el que escribiste antes de que el precio se moviera.</p>
       <div id="m-s1"></div>
+    </div>
+    <div class="card">
+      <h2>¿Dónde cambia tu lectura?</h2>
+      <p class="hint" style="margin:-6px 0 14px">Sale de tus actualizaciones de escenario.</p>
+      <div id="m-sct"></div>
     </div>
     <div class="card">
       <h2>¿Operar a favor de tus temporalidades te hace ganar más?</h2>
@@ -975,7 +988,7 @@ function norm(){
 }
 norm();
 const closed=()=>D.trades.filter(t=>stOf(t)==='C');
-const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.ic?['c']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...(t.sc||[]).filter(s=>s.i).map(s=>'sc-'+s.sid),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
+const imgKeys=t=>[...(t.ia?['a']:[]),...(t.ib?['b']:[]),...(t.ic?['c']:[]),...(t.steps||[]).filter(s=>s.i).map(s=>'st-'+s.sid),...(t.sc||[]).flatMap(s=>scKeys(s).filter(x=>x[1].i).map(x=>x[0])),...TFS.filter(x=>t.tfs&&t.tfs[x]&&t.tfs[x].i).map(x=>'tf-'+x)];
 /* puente con la nube: el módulo de Firebase (al final) reemplaza estas funciones cuando hay sesión */
 const cloud={on(){return false},push(){},imgSet(){},imgGet(){return Promise.resolve(null)},imgDel(){}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('No se pudo guardar. ¿Poco espacio en el celular?')}cloud.push()};
@@ -1185,6 +1198,13 @@ function renderMap(){
     return`<div class="br"><span class="bk">${l}</span><div class="bt"><i class="${k==='S'?'':'l'}" style="width:${Math.max(2,p*100)}%"></i></div><span class="bv ${k==='S'?'pos':k==='N'?'neg':''}">${pct(p)}</span><small>${n} de ${s1r.length}</small></div>`}).join('')
     :'<p class="empty">Al cerrar un registro con plan, marca en la Revisión si tu escenario 1 se cumplió.</p>')
     +(wp.length?`<p class="hint" style="margin-top:12px">Actualizaste el escenario en ${upd} de ${wp.length} ${wp.length===1?'registro':'registros'} con plan.</p>`:'');
+  /* actualizaciones: dónde empieza el cambio de lectura y qué estructuras se movieron de temporalidad */
+  const scs=all.flatMap(t=>(t.sc||[]).filter(s=>s.st&&s.st.length&&s.st[0].tf));
+  const cnt=arr=>{const m=new Map();arr.forEach(k=>m.set(k,(m.get(k)||0)+1));return[...m].sort((a,b)=>b[1]-a[1])};
+  const nb=(rows,n)=>rows.map(([k,c])=>`<div class="br"><span class="bk">${esc(k)}</span><div class="bt"><i style="width:${Math.max(2,c/n*100)}%"></i></div><span class="bv">${pct(c/n)}</span><small>${c} ${c===1?'vez':'veces'}</small></div>`).join('');
+  const sc0=cnt(scs.map(s=>s.st[0].tf)),mvd=cnt(all.flatMap(t=>(t.sc||[]).flatMap(s=>(s.st||[]).filter(u=>u.pv&&u.tf).map(u=>u.pv+' → '+u.tf))));
+  $('m-sct').innerHTML=scs.length?`<p class="sub" style="margin:0 0 8px;border:0;padding:0">Temporalidad donde empieza el cambio</p>${nb(sc0,scs.length)}`+(mvd.length?`<p class="sub" style="margin:16px 0 8px;border:0;padding:0">Estructuras que se movieron de temporalidad</p>${nb(mvd,mvd.reduce((a,x)=>a+x[1],0))}`:'')
+    :'<p class="empty">Cuando actualices un escenario eligiendo la temporalidad donde cambió tu lectura, aquí verás dónde se te rompen más las lecturas.</p>';
   /* a favor vs en contra */
   const cl=closed().filter(t=>biasList(t).length);
   const al=t=>biasList(t).every(b=>b===want(t));
@@ -1746,23 +1766,62 @@ function buildSteps(t){
   $('kw-list').innerHTML=[...new Set([...KW.map(k=>k[0]),'Alcista','Bajista','Sin BOS','Sin CHoCH','Sin barrido',...D.zones,...D.trigs])].map(x=>`<option value="${esc(x)}">`).join('');
   paintStpSu();stpSum();
 }
-/* escenarios: el plan original (escenario 1) no se borra; cada actualización se agrega con su hora, captura y qué cambió */
+/* escenarios: el plan original (escenario 1) no se borra; cada actualización es una nueva bajada de temporalidades
+   (desde donde cambió la lectura hasta M1), unida a lo que esperabas en tus pasos, y termina en "Tu plan ahora" */
 const S1N={S:'Sí',D:'Solo la dirección',N:'No'};
-const newSc=()=>({sid:uid().slice(-8),h:local(new Date()),txt:'',i:false});
+const newSub=(tf='')=>({sid:uid().slice(-8),tf,txt:'',pv:'',i:false});
+const newSc=()=>({sid:uid().slice(-8),h:local(new Date()),txt:'',st:[newSub()],i:false});
 const scSaved=s=>!!(editing&&(editing.sc||[]).some(o=>o.sid===s.sid));
 const paLocked=()=>!!(editing&&editing.sc&&editing.sc.length);
-function scH(s,n){const sv=scSaved(s),k='sc-'+s.sid;
-  return`<div class="stp sc" data-sid="${s.sid}"><div class="row between"><b class="stp-n">Escenario ${n} · ${fdate(s.h)}</b>${sv?'<span class="opt">🔒 Guardado</span>':'<button type="button" class="linkb sc-x">Quitar</button>'}</div>
-    ${sv?(s.txt?`<p class="sc-t">${esc(s.txt)}</p>`:''):`<label style="margin-top:10px">¿Qué cambió?<textarea class="sc-tx" placeholder="Ej.: no llegó al OB de M5, respetó el 50% de 8H y siguió hacia el FVG de H4.">${esc(s.txt)}</textarea></label>`}
-    ${sv&&!s.i?'':`<div class="stp-img">${shotH(k,'Captura del escenario '+n)}</div>`}</div>`}
+const tfIx=x=>TFS.indexOf(x);
+/* lo que escribiste en tus pasos para esa temporalidad */
+const stepFor=tf=>tf?S.find(s=>s.tf===tf&&(s.txt||'').trim()):null;
+/* siguiente temporalidad sugerida: la más alta de tu análisis por debajo de la anterior; si no hay, la siguiente de la lista */
+function nextTf(prev){
+  if(!prev)return'';if(prev==='M1')return'';
+  const mine=[...new Set(S.map(s=>s.tf).filter(x=>x&&tfIx(x)>tfIx(prev)))].sort((a,b)=>tfIx(a)-tfIx(b));
+  return mine[0]||TFS[tfIx(prev)+1]||'';
+}
+const subK=(s,u)=>'sc-'+s.sid+'-'+u.sid;
+function subTfH(u,edit){
+  if(u.tf&&!edit)return`<div class="row between"><b class="stp-big">${u.tf} <small>${tfName(u.tf)}</small>${stepFor(u.tf)?'':'<span class="sc-new">Nueva</span>'}</b><button type="button" class="linkb sub-chg">Cambiar</button></div>`;
+  const mine=[...new Set(S.map(s=>s.tf).filter(Boolean))].sort((a,b)=>tfIx(a)-tfIx(b));
+  return`<select class="stp-sel sub-sel" aria-label="Temporalidad"><option value="">¿En qué temporalidad? ▾</option>${TFG.slice().reverse().map(([g,xs])=>`<optgroup label="${g}">${xs.slice().reverse().map(x=>`<option value="${x}"${x===u.tf?' selected':''}>${x} · ${tfName(x)}</option>`).join('')}</optgroup>`).join('')}</select>`
+    +(mine.length?`<div class="chips sub-mine" style="margin-top:10px"><span class="opt" style="align-self:center">De tu análisis:</span>${mine.map(x=>`<button type="button" class="chip sm" data-tf="${x}">${x}</button>`).join('')}</div>`:'');
+}
+function subPvH(u,sv){
+  if(u.pv)return`<p class="sc-pv">Esta estructura antes la veías en <b>${u.pv}</b>${sv?'':' <button type="button" class="linkb pv-x">Quitar</button>'}</p>`;
+  if(sv||!u.tf)return'';
+  return`<button type="button" class="linkb pv-open" style="margin-top:8px">¿Esta estructura antes la veías en otra temporalidad?</button><select class="stp-sel pv-sel" hidden aria-label="Antes la veía en"><option value="">Antes la veía en… ▾</option>${TFS.filter(x=>x!==u.tf).map(x=>`<option value="${x}">${x} · ${tfName(x)}</option>`).join('')}</select>`;
+}
+function subRemH(u){const p=stepFor(u.tf);return p?`<div class="sc-rem"><b>Lo que esperabas en ${u.tf}</b><p>${esc(p.txt)}</p></div>`:''}
+function subH(s,u,j,sv){const k=subK(s,u);
+  return`<div class="stp sub" data-uid="${u.sid}"><div class="row between"><b class="stp-n">${j===0?'Donde cambió tu lectura':'Bajando a otra temporalidad'}</b>${sv||j===0?'':'<button type="button" class="linkb sub-x">Quitar</button>'}</div>
+    <div class="sub-tf">${sv?(u.tf?`<b class="stp-big">${u.tf} <small>${tfName(u.tf)}</small>${stepFor(u.tf)?'':'<span class="sc-new">Nueva</span>'}</b>`:''):subTfH(u,false)}</div>
+    <div class="sub-pv">${subPvH(u,sv)}</div>
+    <div class="sub-rem">${subRemH(u)}</div>
+    ${sv&&!u.i?'':`<div class="stp-img">${shotH(k,'Captura de esta temporalidad')}</div>`}
+    ${sv?(u.txt?`<p class="sc-t">${esc(u.txt)}</p>`:''):`<label class="stp-q">¿Qué hizo el precio y qué cambia?<textarea class="stp-t sub-t" placeholder="Ej.: no llegó al OB de M5; respetó el 50% de 8H y rompió estructura al alza.">${esc(u.txt)}</textarea></label>`}
+  </div>`}
+function scH(s,n){const sv=scSaved(s);
+  const head=`<div class="row between"><b class="stp-n">Escenario ${n} · ${fdate(s.h)}</b>${sv?'<span class="opt">🔒 Guardado</span>':'<button type="button" class="linkb sc-x">Quitar escenario</button>'}</div>`;
+  /* escenarios viejos (antes de la bajada de temporalidades): texto + captura */
+  if(!Array.isArray(s.st))return`<div class="stp sc" data-sid="${s.sid}">${head}${s.txt?`<p class="sc-t">${esc(s.txt)}</p>`:''}${s.i?`<div class="stp-img">${shotH('sc-'+s.sid,'Captura del escenario '+n)}</div>`:''}</div>`;
+  const last=s.st[s.st.length-1],nx=last&&last.tf?nextTf(last.tf):'';
+  return`<div class="stp sc" data-sid="${s.sid}">${head}
+    <div class="sc-subs">${s.st.map((u,j)=>subH(s,u,j,sv)).join('')}</div>
+    ${sv||(last&&last.tf==='M1')?'':`<button type="button" class="sub-add" style="margin-top:12px">+ Bajar a otra temporalidad${nx?' ('+nx+')':''}</button>`}
+    ${sv?(s.txt?`<div class="sc-plan"><b>Tu plan ahora</b><p class="sc-t">${esc(s.txt)}</p></div>`:''):`<label class="stp-q sc-plan">Tu plan ahora<textarea class="stp-t sc-tx" placeholder="Ej.: vendo desde la zona premium de M1 con réplica de fractales; TP bajo el mínimo de M30.">${esc(s.txt)}</textarea></label>`}
+  </div>`}
+const scKeys=s=>Array.isArray(s.st)?s.st.map(u=>[subK(s,u),u]):[['sc-'+s.sid,s]];
 function paintSc(){
   $('sc-list').innerHTML=SC.map((s,i)=>scH(s,i+2)).join('');
-  SC.forEach(s=>{const k='sc-'+s.sid,el=shotEl(k);if(!el)return;if(scSaved(s))el.classList.add('lock');
-    if(imgs[k])showImg(k,imgs[k]);else if(s.i&&imgs[k]===undefined){const t=editing;imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}});
+  SC.forEach(s=>scKeys(s).forEach(([k,o])=>{const el=shotEl(k);if(!el)return;if(scSaved(s))el.classList.add('lock');
+    if(imgs[k])showImg(k,imgs[k]);else if(o.i&&imgs[k]===undefined){const t=editing;if(t)imgGet(t.id+'-'+k).then(src=>{if(editing===t&&imgs[k]===undefined)showImg(k,src)})}}));
   const lk=paLocked();['f-pa','f-pb','f-inv'].forEach(id=>$(id).readOnly=lk);
   const t0=editing&&(editing.pt||editing.t)||$('f-t').value;
   $('pa-h').hidden=!SC.length;$('pa-h').textContent=`Escenario 1 · ${t0?fdate(t0):''}${lk?' · 🔒 ya no se edita porque lo actualizaste':''}`;
-  s1UI();
+  s1UI();setTimeout(()=>typeof growAll==='function'&&growAll(),0);
 }
 const s1UI=()=>{$('s1-box').hidden=!$('f-pa').value.trim()};
 function buildSc(t){SC=t&&Array.isArray(t.sc)?JSON.parse(JSON.stringify(t.sc)):[];paintSc()}
@@ -1770,11 +1829,36 @@ $('f-pa').addEventListener('input',s1UI);
 $('f-s1').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){s1=s1===b.dataset.v?'':b.dataset.v;setSeg($('f-s1'),s1)}});
 $('sc-add').addEventListener('click',()=>{
   if(!$('f-pa').value.trim()){toast('Primero escribe tu escenario principal: ese es tu escenario 1');$('f-pa').focus();return}
-  SC.push(newSc());paintSc();const el=$('sc-list').lastElementChild;el.scrollIntoView({block:'center',behavior:'smooth'});el.querySelector('.sc-tx').focus({preventScroll:true});play('tap');
+  SC.push(newSc());paintSc();const el=$('sc-list').lastElementChild;el.scrollIntoView({block:'center',behavior:'smooth'});const sel=el.querySelector('.sub-sel');if(sel)sel.focus({preventScroll:true});play('tap');
 });
-$('sc-list').addEventListener('input',e=>{if(!e.target.matches('.sc-tx'))return;const s=SC.find(x=>x.sid===e.target.closest('.sc').dataset.sid);if(s)s.txt=e.target.value});
-$('sc-list').addEventListener('click',e=>{if(!e.target.closest('.sc-x'))return;const sid=e.target.closest('.sc').dataset.sid,i=SC.findIndex(x=>x.sid===sid);if(i<0)return;
-  const s=SC.splice(i,1)[0];paintSc();toast(`Escenario ${i+2} quitado`,()=>{SC.splice(i,0,s);paintSc()})});
+const scOf=el=>SC.find(x=>x.sid===el.closest('.sc').dataset.sid);
+const subOf=el=>{const s=scOf(el),w=el.closest('.sub');return w&&s&&s.st?s.st.find(u=>u.sid===w.dataset.uid):null};
+/* repinta solo una temporalidad del escenario (sin perder lo escrito ni las capturas) */
+function paintSub(el){const s=scOf(el),u=subOf(el);if(!u)return;const w=el.closest('.sub');
+  w.querySelector('.sub-tf').innerHTML=subTfH(u,false);w.querySelector('.sub-pv').innerHTML=subPvH(u,false);w.querySelector('.sub-rem').innerHTML=subRemH(u)}
+$('sc-list').addEventListener('input',e=>{
+  if(e.target.matches('.sc-tx')){const s=scOf(e.target);if(s)s.txt=e.target.value}
+  else if(e.target.matches('.sub-t')){const u=subOf(e.target);if(u)u.txt=e.target.value}
+});
+$('sc-list').addEventListener('change',e=>{
+  if(e.target.matches('.sub-sel')){const u=subOf(e.target);if(!u)return;u.tf=e.target.value;if(u.pv===u.tf)u.pv='';const w=e.target.closest('.sub');paintSub(e.target);repaintAdd(w)}
+  else if(e.target.matches('.pv-sel')){const u=subOf(e.target);if(!u)return;u.pv=e.target.value;paintSub(e.target)}
+});
+function repaintAdd(w){const sc=w.closest('.sc'),s=scOf(w),i=SC.indexOf(s);const tmp=document.createElement('div');tmp.innerHTML=scH(s,i+2);
+  const old=sc.querySelector('.sub-add'),nw=tmp.querySelector('.sub-add');if(old&&nw)old.replaceWith(nw);else if(old)old.remove();else if(nw)sc.querySelector('.sc-subs').after(nw)}
+$('sc-list').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('.sc-x')){const sid=t.closest('.sc').dataset.sid,i=SC.findIndex(x=>x.sid===sid);if(i<0)return;
+    const s=SC.splice(i,1)[0];paintSc();toast(`Escenario ${i+2} quitado`,()=>{SC.splice(i,0,s);paintSc()});return}
+  if(t.closest('.sub-chg')){const w=t.closest('.sub'),u=subOf(t);w.querySelector('.sub-tf').innerHTML=subTfH(u,true);const sel=w.querySelector('.sub-sel');sel.focus();try{sel.showPicker()}catch(x){}return}
+  const mt=t.closest('.sub-mine [data-tf]');if(mt){const u=subOf(t);u.tf=mt.dataset.tf;if(u.pv===u.tf)u.pv='';const w=t.closest('.sub');paintSub(w);repaintAdd(w);return}
+  if(t.closest('.pv-open')){const w=t.closest('.sub');t.closest('.pv-open').hidden=true;const sel=w.querySelector('.pv-sel');sel.hidden=false;sel.focus();try{sel.showPicker()}catch(x){}return}
+  if(t.closest('.pv-x')){const u=subOf(t);u.pv='';paintSub(t);return}
+  if(t.closest('.sub-x')){const s=scOf(t),u=subOf(t);s.st.splice(s.st.indexOf(u),1);const w=t.closest('.sub'),sc=t.closest('.sc');w.remove();repaintAdd(sc.querySelector('.sub')||sc);return}
+  if(t.closest('.sub-add')){const s=scOf(t),last=s.st[s.st.length-1],u=newSub(last&&last.tf?nextTf(last.tf):'');s.st.push(u);
+    const sc=t.closest('.sc'),i=s.st.length-1;sc.querySelector('.sc-subs').insertAdjacentHTML('beforeend',subH(s,u,i,false));
+    const w=sc.querySelector('.sc-subs').lastElementChild;repaintAdd(w);w.scrollIntoView({block:'center',behavior:'smooth'});const ta=w.querySelector('.sub-t');if(ta)ta.focus({preventScroll:true});play('tap');return}
+});
 function paintStpSu(){$('stp-su').innerHTML=D.setups.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${L.su===x}">${esc(x)}</button>`).join('')}
 $('stp-su').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;L.su=L.su===b.dataset.v?'':b.dataset.v;paintStpSu();paintSim()});
 $('f-a').addEventListener('input',()=>paintSim());
@@ -1972,9 +2056,11 @@ async function saveForm(){
   else{delete t.steps;delete t.kw;delete t.al;delete t.loc}
   t.rtf=t.ty==='RET'?(lec.lt||(keep.find(s=>s.tf)||{}).tf||''):'';
   /* escenarios actualizados: se guardan con su hora; el escenario 1 recuerda cuándo se escribió */
-  const keepSc=SC.filter(s=>s.txt.trim()||imgs['sc-'+s.sid]||(s.i&&imgs['sc-'+s.sid]!==''));
-  for(const s of keepSc){const k='sc-'+s.sid;s.txt=s.txt.trim();if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);s.i=true}else if(imgs[k]===''){imgDel(t.id+'-'+k);s.i=false}}
-  (t.sc||[]).filter(o=>o.i&&!keepSc.some(s=>s.sid===o.sid)).forEach(o=>imgDel(t.id+'-sc-'+o.sid));
+  const subKeep=s=>(s.st||[]).filter(u=>u.tf||u.txt.trim()||imgs[subK(s,u)]||(u.i&&imgs[subK(s,u)]!==''));
+  const keepSc=SC.filter(s=>{if(Array.isArray(s.st))s.st=subKeep(s);return s.txt.trim()||(s.st&&s.st.length)||imgs['sc-'+s.sid]||(s.i&&imgs['sc-'+s.sid]!=='')});
+  for(const s of keepSc){s.txt=s.txt.trim();for(const[k,o]of scKeys(s)){if(o!==s&&o.txt)o.txt=o.txt.trim();if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);o.i=true}else if(imgs[k]===''){imgDel(t.id+'-'+k);o.i=false}}}
+  const keptK=new Set(keepSc.flatMap(s=>scKeys(s).map(x=>x[0])));
+  (t.sc||[]).forEach(o=>scKeys(o).forEach(([k,x])=>{if(x.i&&!keptK.has(k))imgDel(t.id+'-'+k)}));
   if(keepSc.length)t.sc=keepSc;else delete t.sc;
   if(v.pa&&!t.pt)t.pt=wasPa?t.t:local(new Date());
   if(v.pa&&s1)t.s1=s1;else delete t.s1;
@@ -2031,7 +2117,7 @@ $('export').addEventListener('click',async()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const tfTxt=t=>TFS.filter(x=>t.tfs&&t.tfs[x]).map(x=>{const d=t.tfs[x];return[x+':',(d.r||[]).length?'['+d.r.map(r=>RLN[r]).join('+')+']':'',d.b?BIAS[d.b]:'',(STRU.find(s=>s[0]===d.e)||[])[1],(d.z||[]).join('+'),d.u?UBN[d.u]+(d.uf?' del '+d.uf:''):'',(d.g||[]).length?'gatillo: '+d.g.join('+'):'',(d.a||[]).length?'acción: '+d.a.join('+'):'',d.n?'('+d.n+')':''].filter(Boolean).join(' ')}).join(' | ');
   const rows=[['Fecha','Activo','Estado','Sesión','Dirección','Setup','Análisis paso a paso','Palabras clave','Alineación','Temporalidades','Escenario principal','Escenario alternativo','Invalidación','Escenarios actualizados','¿Escenario 1 se cumplió?','Pips stop','Combinación','Tipo de operación','Retroceso de','Objetivo del retroceso','Tipo de orden','Tipo de entrada','Lotaje','Entrada','Stop','Take profit','Riesgo $','Entradas','Salida','Resultado $','R','R:B planeado','Precio fue','Reglas cumplidas','Reglas totales','Emoción','Errores','Resultado final','Qué me faltó ver','Posdata']]
-    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,(t.sc||[]).map((s,i)=>'Escenario '+(i+2)+' ('+fdate(s.h)+'): '+s.txt).join(' | '),t.pa&&t.s1?S1N[t.s1]:'',t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.cor||'',t.ps]}));
+    .concat(D.trades.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(t=>{const c=stOf(t)==='C',r=R(t),p=plan(t);return[fdate(t.t),t.a,STS[stOf(t)],t.ses,t.dir==='C'?'Compra':'Venta',t.lec&&t.lec.su||'',t.steps?t.steps.map(s=>(s.tf||'?')+': '+s.txt).join(' | '):lecTxt(t),t.steps?[t.ty?TYN[t.ty]:'',...(t.kw||[])].filter(Boolean).join(', '):'',t.al||'',tfTxt(t),t.pa,t.pb,t.inv,(t.sc||[]).map((s,i)=>'Escenario '+(i+2)+' ('+fdate(s.h)+'): '+[...(s.st||[]).map(u=>(u.tf||'?')+(u.pv?' (antes '+u.pv+')':'')+': '+u.txt),s.st?(s.txt?'Plan: '+s.txt:''):s.txt].filter(Boolean).join(' → ')).join(' | '),t.pa&&t.s1?S1N[t.s1]:'',t.pips,roleLine(t),t.ty?TYN[t.ty]:'',t.rtf||'',t.obj||'',t.ot?otL(t.ot):'',t.ent,t.lot,t.en,t.sl,t.tp,t.risk,(t.ents||[]).map((e,i)=>[(i+1)+':',otL(e.ot),e.lot,e.en,e.ex?EXN[e.ex]:'',stOf(t)==='C'?money(e.res):''].filter(Boolean).join(' ')).join(' | '),c&&t.ex?exL(t.ex):'',c?t.res:'',c&&r!==null?r.toFixed(2):'',p&&!p.bad?'1:'+p.rr.toFixed(2):'',t.mv?BIAS[t.mv]:'',t.chk.length,t.rn,t.emo,(t.errs||[]).join(' / '),t.nota,t.cor||'',t.ps]}));
   const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const name='focus-trade-'+local(new Date()).slice(0,10)+'.csv';
   if(inClaude){if(!dl){toast('La descarga no está disponible en esta vista');return}try{await dl.save({filename:name,data:csv});toast('Archivo descargado')}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
