@@ -1001,7 +1001,8 @@ document.addEventListener('change',e=>{if(e.target.matches('.chk input'))play('t
 let dbp=null;
 const idb=()=>dbp||(dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('diario-img',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
 const imgOp=(mode,fn)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('img',mode);const q=fn(t.objectStore('img'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
-const imgGetL=k=>imgOp('readonly',s=>s.get(k)).catch(()=>null);
+/* si la base local de capturas se traba, a los 4 s se sigue (y se busca en la nube) */
+const imgGetL=k=>Promise.race([imgOp('readonly',s=>s.get(k)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]);
 const imgSetL=(k,v)=>imgOp('readwrite',s=>s.put(v,k)).catch(()=>toast('No se pudo guardar la captura'));
 const imgClear=()=>imgOp('readwrite',s=>s.clear()).catch(()=>{});
 const imgGet=k=>imgGetL(k).then(v=>v||cloud.imgGet(k).then(c=>{if(c)imgSetL(k,c);return c}));
@@ -1833,12 +1834,12 @@ async function saveForm(){
   }
   for(const x of TFS){
     const k='tf-'+x;
-    if(!tfs[x]){if(oldTfs[x]&&oldTfs[x].i)imgDel(t.id+'-'+k);continue}
+    if(!tfs[x]){if(oldTfs[x]&&oldTfs[x].i&&t.mgS!==1)imgDel(t.id+'-'+k);continue}
     if(imgs[k]){await imgSet(t.id+'-'+k,imgs[k]);tfs[x].i=true}
     else if(imgs[k]===''){imgDel(t.id+'-'+k);tfs[x].i=false}
   }
   /* tfm = lo que escribiste en la bitácora; tfs = bitácora + roles de tu lectura */
-  if(hasLec){t.lec=lec;t.tfm=tfs;t.tfs=deriveTfs(tfs,lec)}else{delete t.lec;t.tfm=tfs}
+  if(hasLec){t.lec=lec;t.tfm=tfs;t.tfs=deriveTfs(tfs,lec)}else{delete t.lec;t.tfm=t.mgS===1?oldTfs:tfs}
   /* pasos del análisis: se guardan con sus palabras clave y alimentan los roles de cada temporalidad */
   const keep=S.filter(s=>s.tf||s.txt.trim()||imgs['st-'+s.sid]||(s.i&&imgs['st-'+s.sid]!==''));
   const oldSt=Array.isArray(t.steps)?t.steps:[];
@@ -1920,25 +1921,33 @@ addEventListener('hashchange',()=>{route();$('tabs').scrollIntoView({block:'star
 
 /* registros hechos con la bitácora vieja: su análisis por temporalidad pasa a "Mi análisis, paso a paso"
    (texto, papel y captura). La bitácora original queda guardada en tfm/tfs; se hace una sola vez por registro. */
+/* mgS 1 = texto pasado, capturas por copiar; 2 = todo copiado. Se reintenta en cada apertura hasta lograrlo. */
+const migBusy=new Set();
+function migImgs(t){
+  if(t.mgS!==1||migBusy.has(t.id))return;
+  const old=t.tfm||{},need=(t.steps||[]).filter(s=>s.tf&&!s.i&&old[s.tf]&&old[s.tf].i);
+  if(!need.length){t.mgS=2;save();return}
+  migBusy.add(t.id);
+  Promise.all(need.map(s=>imgGet(t.id+'-tf-'+s.tf).then(v=>{if(!v)return false;return imgSet(t.id+'-st-'+s.sid,v).then(()=>{s.i=true;return true})}).catch(()=>false)))
+    .then(r=>{migBusy.delete(t.id);if(r.some(Boolean)){if(r.every(Boolean))t.mgS=2;save();if(editing===t)fillForm(t);renderAll()}});
+}
 function migOld(){
   let ch=false;
   for(const t of D.trades){
-    if(t.mgS)continue;
+    if(t.mgS){migImgs(t);continue}
     const real=(t.steps||[]).some(s=>s.tf||(s.txt||'').trim());
     const old=t.tfm&&Object.keys(t.tfm).length?t.tfm:t.tfs;
     if(real||!old||!TFS.some(x=>old[x])){continue}
     const ns=TFS.filter(x=>old[x]).map(x=>{const o=old[x],s=newStep(x);s.txt=(o.n||'').trim();
       s.ro=[...new Set((o.r||[]).map(r=>r==='acc'?'ent':r))].filter(r=>SROL.some(([k])=>k===r));
-      s.tg=sTags(s);
-      if(o.i){const from=t.id+'-tf-'+x,to=t.id+'-st-'+s.sid;
-        imgGet(from).then(v=>{if(!v)return;return imgSet(to,v).then(()=>{s.i=true;save();if(editing===t)fillForm(t)})}).catch(()=>{})}
-      return s});
+      s.tg=sTags(s);return s});
     t.steps=[...ns,...(t.steps||[])];
     const I=stepsInfo(ns);t.kw=I.kw;t.al=I.al;t.loc=I.loc;if(I.ty&&!t.ty)t.ty=I.ty;
     if(!t.tfm||!Object.keys(t.tfm).length)t.tfm=JSON.parse(JSON.stringify(old));
     t.mgS=1;ch=true;
   }
   if(ch)save();
+  D.trades.forEach(t=>{if(t.mgS===1)migImgs(t)});
 }
 function renderAll(){
   renderHero();renderStats();renderMap();renderList();renderRules();renderFav();paintZon();paintEnt();paintTrig();paintPact();paintSu();renderOpts();
