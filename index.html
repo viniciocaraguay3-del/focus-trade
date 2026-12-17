@@ -100,7 +100,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 label{display:block;font-size:14px;color:var(--mute);font-weight:600}
 input,select,textarea{display:block;width:100%;margin-top:6px;font:16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.7}
-textarea{min-height:90px;resize:vertical}
+textarea{min-height:90px;resize:vertical;field-sizing:content;overflow:hidden}
 .fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .fg .w2{grid-column:span 2}.fg .w4{grid-column:1/-1}
 @media(max-width:700px){.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -120,7 +120,20 @@ textarea{min-height:90px;resize:vertical}
 .shots:has(.shot[hidden]){grid-template-columns:minmax(0,1fr)}
 @media(max-width:520px){.shots{grid-template-columns:minmax(0,1fr)}}
 .shot{border:1px dashed var(--edge);border-radius:14px;padding:12px;background:var(--field)}
+.shot{position:relative}
 .shot img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;display:block;margin-top:10px;background:#000;cursor:zoom-in}
+.shot.has{padding:0;border-style:solid;border-color:var(--line);background:#000}
+.shot.has .st,.shot.has .drop,.shot.has>.row{display:none}
+.shot.has img{margin-top:0;max-height:380px}
+.sh-m{display:none}
+.shot.has .sh-m{display:flex;position:absolute;top:8px;left:8px;z-index:2;width:36px;height:36px;min-height:0;margin:0;padding:0;align-items:center;justify-content:center;border-radius:10px;background:rgba(15,15,15,.72);color:#fff;border:1px solid rgba(255,255,255,.18);font:700 18px/1 sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+.shot.has .sh-m:hover{background:rgba(15,15,15,.9)}
+.shot.lock .sh-m{display:none}
+.sh-mn{position:absolute;top:50px;left:8px;z-index:3;display:flex;flex-direction:column;min-width:190px;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.sh-mn[hidden]{display:none}
+.sh-mn button{display:block;width:100%;background:none;border:0;text-align:left;padding:10px 12px;margin:0;border-radius:8px;min-height:0;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer}
+.sh-mn button:hover{background:var(--field)}
+.sh-mn .del{color:var(--loss)}
 #lb{position:fixed;inset:0;z-index:9999;background:#000;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 #lb.on{display:block}
 #lb img{display:block;max-width:100vw;max-height:100vh;width:auto;height:auto;margin:auto;position:absolute;inset:0;cursor:zoom-in}
@@ -1287,7 +1300,7 @@ function renderChk(checked){
 
 /* capturas (antes, después y una por temporalidad) */
 const UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
-const shotH=(k,title)=>`<div class="shot" data-k="${k}"><b class="st">${esc(title)}</b><label class="drop"><input type="file" accept="image/*" class="vh">${UP}<span><b>Subir imagen</b><br>o arrastra / pega aquí (Ctrl+V)</span></label><img alt="${esc(title)}" hidden><div class="row sb"><button type="button" class="paste">Pegar captura</button><button type="button" class="del xi" hidden>Quitar</button></div></div>`;
+const shotH=(k,title)=>`<div class="shot" data-k="${k}"><b class="st">${esc(title)}</b><label class="drop"><input type="file" accept="image/*" class="vh">${UP}<span><b>Subir imagen</b><br>o arrastra / pega aquí (Ctrl+V)</span></label><img alt="${esc(title)}" hidden><button type="button" class="sh-m" aria-label="Opciones de la captura" title="Opciones">⋯</button><div class="sh-mn" hidden><button type="button" class="sh-chg">Cambiar imagen</button><button type="button" class="paste">Pegar otra captura</button><button type="button" class="xi del">Quitar</button></div><div class="row sb"><button type="button" class="paste">Pegar captura</button><button type="button" class="del xi" hidden>Quitar</button></div></div>`;
 $('shots-ab').innerHTML=shotH('a','Antes de entrar')+shotH('b','Después de cerrar');$('shot-c').innerHTML=shotH('c','Captura de lo que me faltó ver');
 const shotEl=k=>document.querySelector(`.shot[data-k="${k}"]`);
 /* visor a pantalla completa: toca la imagen para ampliarla, otra vez para verla a tamaño real */
@@ -1325,6 +1338,9 @@ const F=$('form'),kOf=e=>{const s=e.target.closest('.shot');return s&&s.dataset.
 F.addEventListener('change',e=>{if(e.target.matches('.shot input[type=file]')){const f=e.target.files[0];if(f)useImg(kOf(e),f)}});
 F.addEventListener('click',async e=>{
   const k=kOf(e);if(!k)return;
+  const mb=e.target.closest('.sh-m');if(mb){const mn=mb.nextElementSibling,o=mn.hidden;document.querySelectorAll('.sh-mn').forEach(x=>x.hidden=true);mn.hidden=!o;return}
+  const mnu=e.target.closest('.sh-mn');if(mnu)mnu.hidden=true;
+  if(e.target.closest('.sh-chg')){shotEl(k).querySelector('input[type=file]').click();return}
   if(e.target.closest('.xi')){imgs[k]='';shotEl(k).querySelector('input').value='';showImg(k,'');return}
   if(e.target.closest('.paste')){setAct(k);
     try{
@@ -1333,6 +1349,13 @@ F.addEventListener('click',async e=>{
       toast('No hay ninguna imagen copiada. Copia una captura y vuelve a intentar.');
     }catch(err){toast('Presiona Ctrl+V para pegar la captura aquí')}}
 });
+/* menú ⋯ de la captura: se cierra al tocar fuera */
+document.addEventListener('click',e=>{if(!e.target.closest('.sh-m,.sh-mn'))document.querySelectorAll('.sh-mn').forEach(x=>x.hidden=true)});
+/* cuadros de texto que crecen con lo que escribes (en navegadores sin field-sizing) */
+const growOk=CSS.supports&&CSS.supports('field-sizing','content');
+const grow=t=>{if(growOk||!t.offsetParent)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
+const growAll=()=>{if(!growOk)document.querySelectorAll('#form textarea').forEach(grow)};
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)});
 F.addEventListener('pointerdown',e=>{const k=kOf(e);if(k)setAct(k)});
 F.addEventListener('focusin',e=>{const k=kOf(e);if(k)setAct(k)});
 F.addEventListener('dragover',e=>{const s=e.target.closest('.shot');if(s){e.preventDefault();s.classList.add('over')}});
@@ -1497,6 +1520,7 @@ function fillForm(t,noDraft){
   s1=t&&t.s1||'';setSeg($('f-s1'),s1);buildSc(t);
   stUI();rprev();tyUI();paintL();
   if(!noDraft)drRestore(t);
+  setTimeout(growAll,0);
 }
 $('f-dir').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;setSeg($('f-dir'),dir);rprev()}});
 let ex='TP',mo='W',ot='';
@@ -2016,7 +2040,7 @@ $('export').addEventListener('click',async()=>{
 
 /* navegación */
 const VIEWS=['estadisticas','mapa','operaciones','nueva','reglas'];
-function route(){
+function route(){setTimeout(()=>typeof growAll==='function'&&growAll(),0);
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'estadisticas';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   [...$('tabs').children].forEach(a=>a.classList.toggle('on',a.dataset.v===v));
